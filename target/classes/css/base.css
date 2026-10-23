@@ -1,0 +1,282 @@
+/*
+ * Copyright (C) 2026 MrBlockes444
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://gnu.org>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+.root {
+    -fx-font-family: "Segoe UI", "Inter", "Noto Sans", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: -fx-app-bg;
+    -fx-text-fill: -fx-app-text;
+}
+
+/* ---------- 3D buttons: gradient + shadow, pressed state ---------- */
+.button {
+    -fx-background-color: linear-gradient(to bottom, -fx-btn-top, -fx-btn-bottom);
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1;
+    -fx-text-fill: -fx-app-text;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 6, 0.2, 0, 2);
+}
+
+.button:hover {
+    -fx-background-color: linear-gradient(to bottom, -fx-btn-hover-top, -fx-btn-hover-bottom);
+}
+
+.button:pressed {
+    -fx-background-color: -fx-btn-pressed;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 2, 0.2, 0, 1);
+}
+
+.button:default {
+    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-bottom);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 10, 0.35, 0, 2);
+}
+
+.button:default:hover {
+    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-strong);
+}
+
+.button:default:pressed {
+    -fx-background-color: -fx-accent-pressed;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 2, 0.2, 0, 1);
+}
+
+/* ---------- sidebar navigation ---------- */
+.sidebar {
+    -fx-background-color: -fx-surface;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 0 1 0 0;
+    -fx-padding: 12 10 12 10;
+    -fx-spacing: 6;
+}
+
+.sidebar-right {
+    -fx-border-width: 0 0 0 1;
+}
+
+.logo-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-app-text;
+    -fx-padding: 4 8 10 8;
+}
+
+.logo-accent {
+    -fx-text-fill: -fx-accent;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-muted;
+    -fx-font-size: 13px;
+    -fx-alignment: center-left;
+    -fx-padding: 9 12 9 12;
+    -fx-cursor: hand;
+    -fx-effect: null;
+    -fx-max-width: infinity;
+}
+
+.nav-button:hover {
+    -fx-background-color: -fx-accent-soft;
+    -fx-text-fill: -fx-app-text;
+}
+
+.nav-button:pressed {
+    -fx-background-color: -fx-accent-soft;
+    -fx-effect: null;
+}
+
+.nav-button:selected {
+    -fx-background-color: linear-gradient(to right, -fx-accent-top, -fx-accent-bottom);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 8, 0.3, 0, 2);
+}
+
+.sidebar-version {
+    -fx-font-size: 11px;
+    -fx-padding: 8 8 0 8;
+}
+
+/* ---------- toolbar / fields ---------- */
+.tool-bar {
+    -fx-background-color: -fx-surface;
+    -fx-padding: 10 12 10 12;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 0 0 1 0;
+    -fx-spacing: 8;
+}
+
+.text-field, .spinner, .combo-box, .combo-box-base {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-background-color: -fx-field-bg;
+    -fx-border-color: -fx-border;
+    -fx-text-fill: -fx-app-text;
+}
+
+.text-field:focused, .combo-box:focused, .combo-box-base:focused {
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 6, 0.25, 0, 0);
+}
+
+/* ---------- table ---------- */
+.table-view {
+    -fx-background-color: -fx-app-bg;
+    -fx-border-color: transparent;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -fx-surface;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: -fx-surface;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -fx-accent;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell {
+    -fx-background-color: -fx-app-bg;
+    -fx-text-fill: -fx-app-text;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: -fx-row-alt;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -fx-selection;
+}
+
+.table-row-cell:pinned {
+    -fx-background-color: -fx-accent-soft;
+}
+
+.table-row-cell:pinned:odd {
+    -fx-background-color: -fx-accent-soft;
+}
+
+.table-row-cell:pinned:selected {
+    -fx-background-color: -fx-selection;
+}
+
+/* ---------- tabs are gone, keep pane clean ---------- */
+.status-bar {
+    -fx-background-color: -fx-surface;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 8 12 8 12;
+}
+
+.status-label, .hint, .platform-badge {
+    -fx-text-fill: -fx-muted;
+}
+
+.warn-banner {
+    -fx-background-color: -fx-warn-bg;
+    -fx-border-color: -fx-warn-border;
+    -fx-padding: 8 12 8 12;
+}
+
+/* ---------- settings cards ---------- */
+.settings-section {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-app-text;
+}
+
+.settings-card {
+    -fx-background-color: -fx-surface;
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.22), 10, 0.2, 0, 3);
+}
+
+.check-box {
+    -fx-text-fill: -fx-app-text;
+}
+
+.check-box .box {
+    -fx-background-color: -fx-field-bg;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 5;
+}
+
+.check-box:selected .box {
+    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-bottom);
+    -fx-border-color: transparent;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: white;
+}
+
+.label {
+    -fx-text-fill: -fx-app-text;
+}
+
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: -fx-app-bg;
+}
+
+/* ---------- about dialog ---------- */
+.dialog-pane {
+    -fx-background-color: -fx-app-bg;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: -fx-surface;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-text-fill: -fx-accent;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+
+.dialog-pane .content.label {
+    -fx-text-fill: -fx-app-text;
+}
+
+.about-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+}
+
+.about-version {
+    -fx-font-size: 12px;
+}

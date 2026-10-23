@@ -1,0 +1,47 @@
+/*
+ * Copyright (C) 2026 MrBlockes444
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://gnu.org>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+.root {
+    -fx-app-bg: #14101f;
+    -fx-surface: #1e1830;
+    -fx-surface-2: #251d3a;
+    -fx-field-bg: #262040;
+    -fx-btn-top: #3a3159;
+    -fx-btn-bottom: #2a2342;
+    -fx-btn-hover-top: #463c6e;
+    -fx-btn-hover-bottom: #322a4e;
+    -fx-btn-pressed: #211b36;
+    -fx-row-alt: #181425;
+    -fx-selection: #3b2a6d;
+    -fx-app-text: #f1edfd;
+    -fx-muted: #a79fc4;
+    -fx-border: #3b3159;
+    -fx-accent: #a78bfa;
+    -fx-accent-strong: #8b5cf6;
+    -fx-accent-top: #a78bfa;
+    -fx-accent-bottom: #7c3aed;
+    -fx-accent-pressed: #6d28d9;
+    -fx-accent-soft: #2b2145;
+    -fx-warn-bg: #3a1f22;
+    -fx-warn-border: #7a3b40;
+    -fx-base: #14101f;
+    -fx-background: #14101f;
+    -fx-control-inner-background: #1e1830;
+    -fx-focus-color: #a78bfa;
+}

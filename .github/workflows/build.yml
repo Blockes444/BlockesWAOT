@@ -1,0 +1,100 @@
+# Copyright (C) 2026 MrBlockes444
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://gnu.org>.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: build
+
+on:
+  push:
+    branches: [master, main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build (jar + jpackage app-image)
+        run: mvn -B package
+
+      - name: Smoke test (unit tests already ran in package)
+        run: ls -la target/blockeswat.jar
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockesWAT-jar-${{ matrix.os }}
+          path: target/blockeswat.jar
+          if-no-files-found: error
+
+      - name: Zip app-image (portable, python stdlib)
+        shell: python
+        run: |
+          import pathlib, shutil
+          builds = pathlib.Path("builds")
+          out = pathlib.Path("dist-zip")
+          out.mkdir(exist_ok=True)
+          made = False
+          for child in sorted(builds.iterdir()) if builds.is_dir() else []:
+              name = "BlockesWAT-%s-%s.zip" % (child.name, "${{ matrix.os }}")
+              target = out / name
+              if target.exists():
+                  target.unlink()
+              shutil.make_archive(str(target.with_suffix("")), "zip", root_dir=builds, base_dir=child.name)
+              made = True
+              print("packed", target)
+          if not made:
+              print("no app-image under builds/ — skipping")
+
+      - name: Upload app-image zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockesWAT-${{ matrix.os }}
+          path: |
+            builds/**
+            dist-zip/**
+          if-no-files-found: warn
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/**/blockeswat.jar
+            dist/**/*.zip
+          generate_release_notes: true

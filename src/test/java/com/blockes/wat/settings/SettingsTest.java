@@ -1,0 +1,69 @@
+/*
+ * Copyright (C) 2026 MrBlockes444
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://gnu.org>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.blockes.wat.settings;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SettingsTest {
+
+    @Test
+    void defaultsContainRescueLayerZero() {
+        Settings settings = new Settings();
+        assertTrue(settings.layerHotkeysEnabled);
+        assertEquals("CTRL+SHIFT+0", settings.layerHotkeys.get(0));
+        for (int i = 1; i <= 9; i++) {
+            assertEquals("CTRL+SHIFT+" + i, settings.layerHotkeys.get(i));
+        }
+    }
+
+    @Test
+    void loadMigratesOldConfigWithoutLayerZero(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("settings.json");
+        // Старый конфиг: свой комбо плюс отсутствующий слой 0.
+        Files.writeString(file, """
+                {"overlayEnabled":false,"layerHotkeys":{"1":"ALT+F2"},"theme":"dark","rules":[]}
+                """);
+        Settings loaded = new SettingsStore(file).load();
+        // Пользовательский комбо цел, спасательный слой 0 доложен.
+        assertEquals("ALT+F2", loaded.layerHotkeys.get(1));
+        assertEquals("CTRL+SHIFT+0", loaded.layerHotkeys.get(0));
+    }
+
+    @Test
+    void loadMigratesLegacyWinDefaultsOnce(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("settings.json");
+        // Конфиг эпохи Win-дефолтов: нетронутые W+N меняются, свои живут.
+        Files.writeString(file, """
+                {"layerHotkeysEnabled":false,"layerHotkeys":{"0":"W+0","1":"W+1","2":"ALT+F2"},"theme":"dark","rules":[]}
+                """);
+        Settings loaded = new SettingsStore(file).load();
+        assertEquals("CTRL+SHIFT+0", loaded.layerHotkeys.get(0));
+        assertEquals("CTRL+SHIFT+1", loaded.layerHotkeys.get(1));
+        assertEquals("ALT+F2", loaded.layerHotkeys.get(2));
+        assertTrue(loaded.layerHotkeysEnabled);
+        assertEquals(Settings.HOTKEY_DEFAULTS_VERSION, loaded.hotkeyDefaultsVersion);
+    }
+}
