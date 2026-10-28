@@ -40,8 +40,13 @@ class ThemeTest {
     }
 
     @Test
-    void exactlyTwoThemes() {
-        assertEquals(2, Theme.values().length);
+    void allSevenThemesExist() {
+        assertEquals(7, Theme.values().length);
+        assertEquals(Optional.of(Theme.INDIGO), Theme.fromId("indigo"));
+        assertEquals(Optional.of(Theme.VELVET), Theme.fromId("velvet"));
+        assertEquals(Optional.of(Theme.GREEN), Theme.fromId("green"));
+        assertEquals(Optional.of(Theme.GOLD), Theme.fromId("gold"));
+        assertEquals(Optional.of(Theme.NAVY), Theme.fromId("navy"));
     }
 
     @Test
@@ -65,6 +70,7 @@ class ThemeTest {
     void stylesheetsEndWithDotCss() {
         for (Theme t : Theme.values()) {
             assertTrue(t.stylesheet().endsWith(".css"));
+            assertNotNull(Theme.class.getResource(t.stylesheet()), t.id());
         }
     }
 
@@ -126,8 +132,8 @@ class ThemeTest {
     }
 
     @Test
-    void allReturnsBothThemes() {
-        assertEquals(2, Theme.all().size());
+    void allReturnsEveryTheme() {
+        assertEquals(7, Theme.all().size());
         assertTrue(Theme.all().contains(Theme.DARK));
         assertTrue(Theme.all().contains(Theme.LIGHT));
     }

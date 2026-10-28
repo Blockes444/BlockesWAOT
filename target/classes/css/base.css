@@ -77,7 +77,7 @@
 }
 
 .logo-label {
-    -fx-font-size: 15px;
+    -fx-font-size: 1.15em;
     -fx-font-weight: bold;
     -fx-text-fill: -fx-app-text;
     -fx-padding: 4 8 10 8;
@@ -92,7 +92,7 @@
     -fx-background-radius: 10;
     -fx-border-color: transparent;
     -fx-text-fill: -fx-muted;
-    -fx-font-size: 13px;
+    -fx-font-size: 1em;
     -fx-alignment: center-left;
     -fx-padding: 9 12 9 12;
     -fx-cursor: hand;
@@ -118,7 +118,7 @@
 }
 
 .sidebar-version {
-    -fx-font-size: 11px;
+    -fx-font-size: 0.85em;
     -fx-padding: 8 8 0 8;
 }
 
@@ -140,6 +140,11 @@
 }
 
 .text-field:focused, .combo-box:focused, .combo-box-base:focused {
+    -fx-border-color: -fx-accent;
+    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 6, 0.25, 0, 0);
+}
+
+.button:focused, .check-box:focused, .slider:focused, .table-view:focused {
     -fx-border-color: -fx-accent;
     -fx-effect: dropshadow(gaussian, -fx-accent-strong, 6, 0.25, 0, 0);
 }
@@ -210,7 +215,7 @@
 
 /* ---------- settings cards ---------- */
 .settings-section {
-    -fx-font-size: 14px;
+    -fx-font-size: 1.08em;
     -fx-font-weight: bold;
     -fx-text-fill: -fx-app-text;
 }
@@ -264,7 +269,7 @@
 .dialog-pane .header-panel .label {
     -fx-text-fill: -fx-accent;
     -fx-font-weight: bold;
-    -fx-font-size: 15px;
+    -fx-font-size: 1.15em;
 }
 
 .dialog-pane .content.label {
@@ -272,11 +277,11 @@
 }
 
 .about-title {
-    -fx-font-size: 17px;
+    -fx-font-size: 1.3em;
     -fx-font-weight: bold;
     -fx-text-fill: -fx-accent;
 }
 
 .about-version {
-    -fx-font-size: 12px;
+    -fx-font-size: 0.92em;
 }

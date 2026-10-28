@@ -27,9 +27,6 @@ import java.util.ResourceBundle;
  */
 public final class I18nService {
 
-    private static ResourceBundle bundle;
-    private static Locale currentLocale;
-
     private I18nService() {
     }
 
@@ -37,35 +34,22 @@ public final class I18nService {
         if (locale == null) {
             throw new IllegalArgumentException("Locale cannot be null");
         }
-        currentLocale = locale;
-        bundle = ResourceBundle.getBundle(I18nConfig.getBundleName(), currentLocale);
+        I18nManager.initialize(locale);
     }
 
     public static String getString(String key) {
-        if (bundle == null) {
-            initialize(Locale.ENGLISH);
-        }
-        try {
-            return bundle.getString(key);
-        } catch (Exception e) {
-            return "[" + key + "]";
-        }
+        return I18nManager.getString(key);
     }
 
     public static String getString(String key, Object... params) {
-        try {
-            String pattern = bundle.getString(key);
-            return String.format(pattern, params);
-        } catch (Exception e) {
-            return "[" + key + "]";
-        }
+        return I18nManager.format(key, params);
     }
 
     public static Locale getCurrentLocale() {
-        return currentLocale;
+        return I18nManager.getCurrentLocale();
     }
 
     public static boolean isInitialized() {
-        return bundle != null;
+        return true;
     }
 }

@@ -31,10 +31,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
-<<<<<<< Updated upstream
 import javafx.scene.shape.Shape;
-=======
->>>>>>> Stashed changes
 import javafx.util.Duration;
 
 /** Анимации смены темы и перехода с экрана выбора. */
@@ -74,17 +71,10 @@ public final class ThemeTransition {
         overlay.setPrefSize(w, h);
         overlay.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
-<<<<<<< Updated upstream
         Rectangle full = new Rectangle(w, h);
         Circle hole = new Circle(w / 2, h / 2, 0);
         Shape mask = Shape.subtract(full, hole);
         oldView.setClip(mask);
-=======
-        Circle clipCircle = new Circle(w / 2, h / 2, 0);
-        Rectangle full = new Rectangle(w, h);
-        full.setClip(clipCircle);
-        oldView.setClip(full);
->>>>>>> Stashed changes
 
         Pane host;
         if (root instanceof Pane pane) {
@@ -98,7 +88,6 @@ public final class ThemeTransition {
 
         double maxRadius = Math.hypot(w, h);
         Timeline timeline = new Timeline(
-<<<<<<< Updated upstream
                 new KeyFrame(Duration.ZERO, new KeyValue(hole.radiusProperty(), 0)),
                 new KeyFrame(Duration.millis(420),
                         new KeyValue(hole.radiusProperty(), maxRadius, Interpolator.EASE_OUT)));
@@ -107,11 +96,6 @@ public final class ThemeTransition {
                     new Circle(w / 2, h / 2, value.doubleValue()));
             oldView.setClip(updated);
         });
-=======
-                new KeyFrame(Duration.ZERO, new KeyValue(clipCircle.radiusProperty(), 0)),
-                new KeyFrame(Duration.millis(420),
-                        new KeyValue(clipCircle.radiusProperty(), maxRadius, Interpolator.EASE_OUT)));
->>>>>>> Stashed changes
         timeline.setOnFinished(e -> {
             host.getChildren().remove(overlay);
             if (onFinished != null) {

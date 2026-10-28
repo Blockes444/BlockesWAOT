@@ -19,48 +19,16 @@
 
 package com.blockes.wat.tray;
 
-<<<<<<< Updated upstream
-import com.blockes.wat.ui.WindowRow;
-=======
 import com.blockes.wat.core.Layers;
 import com.blockes.wat.core.PinRegistry;
 import com.blockes.wat.core.WindowInfo;
 import com.blockes.wat.core.WindowService;
->>>>>>> Stashed changes
+import com.blockes.wat.i18n.I18nManager;
 import javafx.application.Platform;
 
 import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Font;
-<<<<<<< Updated upstream
-import java.awt.Graphics2D;
-import java.awt.MenuItem;
-import java.awt.PopupMenu;
-import java.awt.SystemTray;
-import java.awt.TrayIcon;
-import java.awt.image.BufferedImage;
-import java.util.List;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
-
-/** Иконка в системном трее: показать/скрыть, закреплённые окна, выход. */
-public final class TrayManager {
-
-    private final Runnable onToggleMainWindow;
-    private final Runnable onExit;
-    private final Supplier<List<WindowRow>> rowsSupplier;
-    private final Consumer<WindowRow> unpinAction;
-
-    private TrayIcon icon;
-    private boolean available;
-
-    public TrayManager(Runnable onToggleMainWindow, Runnable onExit,
-                       Supplier<List<WindowRow>> rowsSupplier, Consumer<WindowRow> unpinAction) {
-        this.onToggleMainWindow = onToggleMainWindow;
-        this.onExit = onExit;
-        this.rowsSupplier = rowsSupplier;
-        this.unpinAction = unpinAction;
-=======
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -90,21 +58,10 @@ public final class TrayManager {
 
     private static final Logger LOG = Logger.getLogger(TrayManager.class.getName());
 
-    // -- Menu strings (UTF-8 escaped) -----------------------------------------
     private static final String APP_NAME       = "BlockesWAT";
-    private static final String MENU_HEADER    = "BlockesWAT  \u2014  v0.1.0";
-    // "\ud83d\uddd4" = U+1F5D4 DESKTOP WINDOW (emoji); falls back fine on Windows
-    private static final String MENU_TOGGLE    = "\ud83d\uddd4  \u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c / \u0441\u043a\u0440\u044b\u0442\u044c";
-    private static final String MENU_EXIT      = "\u2715  \u0412\u044b\u0445\u043e\u0434";
-    private static final String MENU_NO_PINNED = "    \u041d\u0435\u0442 \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0445 \u043e\u043a\u043e\u043d";
-    // "\ud83d\udccc" = U+1F4CC PUSHPIN
-    private static final String LAYER_PREFIX   = "\ud83d\udccc  \u0421\u043b\u043e\u0439\u00a0";
-    private static final String UNPIN_SUFFIX   = "  \u2715";
     private static final String ELLIPSIS       = "\u2026";
 
-    // -- Balloon notification --------------------------------------------------
     private static final String NOTIFY_TITLE  = "BlockesWAT";
-    private static final String NOTIFY_TEXT   = "\u041e\u043a\u043d\u043e \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0435\u043d\u043e \u043f\u043e\u0432\u0435\u0440\u0445 \u0432\u0441\u0435\u0445";
     private static final int    NOTIFY_DELAY  = 1500;
 
     // -- Truncation -----------------------------------------------------------
@@ -142,7 +99,6 @@ public final class TrayManager {
         this.callbacks = Objects.requireNonNull(callbacks);
         this.registry  = Objects.requireNonNull(registry);
         this.service   = Objects.requireNonNull(service);
->>>>>>> Stashed changes
     }
 
     public boolean isAvailable() {
@@ -150,91 +106,10 @@ public final class TrayManager {
     }
 
     public void start() {
-<<<<<<< Updated upstream
-        if (icon != null) {
-            return;
-        }
-        if (!SystemTray.isSupported()) {
-            available = false;
-            return;
-        }
-        try {
-            java.awt.Toolkit.getDefaultToolkit();
-            icon = new TrayIcon(createIcon(), "BlockesWAT — Blockes Windows Always Top");
-            icon.setImageAutoSize(true);
-            icon.addActionListener(e -> Platform.runLater(onToggleMainWindow));
-            SystemTray.getSystemTray().add(icon);
-            available = true;
-            refreshPinned(List.of());
-        } catch (Exception e) {
-            available = false;
-            icon = null;
-            System.err.println("Системный трей недоступен: " + e.getMessage());
-        }
-    }
-
-    public void stop() {
-        if (icon != null) {
-            SystemTray.getSystemTray().remove(icon);
-            icon = null;
-        }
-    }
-
-    public void refreshPinned(List<WindowRow> rows) {
-        if (icon == null) {
-            return;
-        }
-        SwingUtilities.invokeLater(() -> {
-            PopupMenu menu = new PopupMenu();
-            MenuItem toggle = new MenuItem("Показать / скрыть");
-            toggle.addActionListener(e -> Platform.runLater(onToggleMainWindow));
-            menu.add(toggle);
-            menu.addSeparator();
-
-            List<WindowRow> pinned = rows.stream().filter(r -> r.getLayer() > 0).toList();
-            if (pinned.isEmpty()) {
-                MenuItem none = new MenuItem("Нет закреплённых окон");
-                none.setEnabled(false);
-                menu.add(none);
-            } else {
-                for (WindowRow row : pinned) {
-                    String title = row.titleProperty().get();
-                    if (title.length() > 42) {
-                        title = title.substring(0, 42) + "…";
-                    }
-                    MenuItem item = new MenuItem("Слой " + row.getLayer() + " — " + title);
-                    item.addActionListener(e -> Platform.runLater(() -> unpinAction.accept(row)));
-                    menu.add(item);
-                }
-            }
-            menu.addSeparator();
-            MenuItem exit = new MenuItem("Выход");
-            exit.addActionListener(e -> Platform.runLater(onExit));
-            menu.add(exit);
-
-            icon.setPopupMenu(menu);
-        });
-    }
-
-    private static java.awt.Image createIcon() {
-        BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
-                java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(24, 119, 208));
-        g.fillRoundRect(2, 2, 28, 28, 9, 9);
-        g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
-        g.drawString("T", 9, 22);
-        g.dispose();
-        return img;
-    }
-}
-=======
         if (icon != null) return;
         if (!SystemTray.isSupported()) {
             available = false;
-            LOG.info("\u0421\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0439 \u0442\u0440\u0435\u0439 \u043d\u0435 \u043f\u043e\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442\u0441\u044f");
+            LOG.info(I18nManager.getString("tray.unsupported"));
             return;
         }
         SwingUtilities.invokeLater(() -> {
@@ -249,7 +124,7 @@ public final class TrayManager {
             } catch (Exception e) {
                 available = false;
                 icon = null;
-                LOG.log(Level.WARNING, "\u0421\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0439 \u0442\u0440\u0435\u0439 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d", e);
+                LOG.log(Level.WARNING, I18nManager.getString("tray.unavailable"), e);
             }
         });
     }
@@ -314,20 +189,20 @@ public final class TrayManager {
         PopupMenu menu = new PopupMenu();
 
         // Header (disabled, acts as a title)
-        MenuItem header = new MenuItem(MENU_HEADER);
+        MenuItem header = new MenuItem(t("tray.header"));
         header.setEnabled(false);
         menu.add(header);
         menu.addSeparator();
 
         // Toggle window visibility
-        MenuItem toggleItem = new MenuItem(MENU_TOGGLE);
+        MenuItem toggleItem = new MenuItem(t("tray.toggle"));
         toggleItem.addActionListener(e -> Platform.runLater(callbacks::toggleMainWindow));
         menu.add(toggleItem);
         menu.addSeparator();
 
         // Pinned windows grouped by layer
         if (entries.isEmpty()) {
-            MenuItem noneItem = new MenuItem(MENU_NO_PINNED);
+            MenuItem noneItem = new MenuItem(t("tray.nonePinned"));
             noneItem.setEnabled(false);
             menu.add(noneItem);
         } else {
@@ -343,7 +218,7 @@ public final class TrayManager {
                         ? rawTitle.substring(0, MAX_TITLE_LEN) + ELLIPSIS
                         : rawTitle;
 
-                String label = LAYER_PREFIX + entry.layer() + "  \u2014  " + title + UNPIN_SUFFIX;
+                String label = t("tray.window", entry.layer(), title);
                 MenuItem item = new MenuItem(label);
                 long handle = entry.handle();
                 item.addActionListener(e -> Platform.runLater(() -> callbacks.unpin(handle)));
@@ -354,7 +229,7 @@ public final class TrayManager {
         menu.addSeparator();
 
         // Exit
-        MenuItem exitItem = new MenuItem(MENU_EXIT);
+        MenuItem exitItem = new MenuItem(t("tray.exit"));
         exitItem.addActionListener(e -> Platform.runLater(callbacks::exit));
         menu.add(exitItem);
 
@@ -375,7 +250,7 @@ public final class TrayManager {
             }
             SwingUtilities.invokeLater(() -> {
                 if (icon != null) {
-                    icon.displayMessage(NOTIFY_TITLE, NOTIFY_TEXT, TrayIcon.MessageType.INFO);
+                    icon.displayMessage(NOTIFY_TITLE, t("tray.notification"), TrayIcon.MessageType.INFO);
                 }
             });
         }, "tray-notify");
@@ -399,6 +274,10 @@ public final class TrayManager {
 
     private static String hexHandle(long handle) {
         return "0x" + Long.toHexString(handle).toUpperCase();
+    }
+
+    private static String t(String key, Object... args) {
+        return I18nManager.format(key, args);
     }
 
     // =========================================================================
@@ -467,4 +346,3 @@ public final class TrayManager {
 
     private record PinnedEntry(long handle, int layer) {}
 }
->>>>>>> Stashed changes

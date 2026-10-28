@@ -35,11 +35,7 @@ import java.util.List;
  * Реализация через CoreGraphics: CGWindowListCopyWindowInfo для списка окон
  * и приватный CGS API (CGSSetWindowLevel) для установки уровня.
  */
-<<<<<<< Updated upstream
-public final class MacOsService implements WindowService {
-=======
 public final class MacOsService implements WindowService, AutoCloseable {
->>>>>>> Stashed changes
 
     private static final long SNAPSHOT_TTL_MS = 1000;
     private volatile Snapshot cache;
@@ -61,11 +57,8 @@ public final class MacOsService implements WindowService, AutoCloseable {
     private final Pointer keyWidth = cf.CFStringCreateWithCString(null, "Width", CoreFoundation.kCFStringEncodingUTF8);
     private final Pointer keyHeight = cf.CFStringCreateWithCString(null, "Height", CoreFoundation.kCFStringEncodingUTF8);
 
-<<<<<<< Updated upstream
-=======
     private static final ThreadLocal<Memory> NUMBER_BUFFER = ThreadLocal.withInitial(() -> new Memory(4));
 
->>>>>>> Stashed changes
     @Override
     public boolean isSupported() {
         return ApplicationServices.INSTANCE.AXIsProcessTrusted() != 0;
@@ -136,11 +129,7 @@ public final class MacOsService implements WindowService, AutoCloseable {
         if (cfNumber == null) {
             return 0;
         }
-<<<<<<< Updated upstream
-        Memory buffer = new Memory(4);
-=======
         Memory buffer = NUMBER_BUFFER.get();
->>>>>>> Stashed changes
         cf.CFNumberGetValue(cfNumber, CoreFoundation.kCFNumberSInt32Type, buffer);
         return buffer.getInt(0);
     }
@@ -215,8 +204,6 @@ public final class MacOsService implements WindowService, AutoCloseable {
     public int getLayer(WindowInfo window) {
         return registry.get(window.getHandle());
     }
-<<<<<<< Updated upstream
-=======
 
     @Override
     public void close() {
@@ -235,5 +222,4 @@ public final class MacOsService implements WindowService, AutoCloseable {
     public PinRegistry getRegistry() {
         return registry;
     }
->>>>>>> Stashed changes
 }

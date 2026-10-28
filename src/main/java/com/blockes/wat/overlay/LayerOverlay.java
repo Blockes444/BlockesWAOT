@@ -19,13 +19,11 @@
 
 package com.blockes.wat.overlay;
 
+import com.blockes.wat.i18n.I18nManager;
 import com.blockes.wat.core.WindowGoneException;
 import com.blockes.wat.core.WindowInfo;
 import com.blockes.wat.core.WindowService;
-<<<<<<< Updated upstream
-=======
 import com.blockes.wat.hotkeys.HotkeyManager;
->>>>>>> Stashed changes
 import com.blockes.wat.settings.Settings;
 import com.blockes.wat.ui.Theme;
 import com.blockes.wat.ui.ThemeManager;
@@ -49,11 +47,8 @@ import org.jnativehook.keyboard.NativeKeyEvent;
 /** Прямоугольник с вводом слоя над панелью задач. */
 public final class LayerOverlay {
 
-<<<<<<< Updated upstream
-=======
     private static final java.util.logging.Logger LOG =
             java.util.logging.Logger.getLogger(LayerOverlay.class.getName());
->>>>>>> Stashed changes
     private static final double WIDTH = 340;
     private static final double HEIGHT = 170;
     private static final double BOTTOM_MARGIN = 18;
@@ -62,10 +57,10 @@ public final class LayerOverlay {
     private final Settings settings;
     private final Stage stage;
     private final Rectangle bg = new Rectangle(WIDTH, HEIGHT);
-    private final Label captionLabel = new Label("СЛОЙ");
+    private final Label captionLabel = new Label(I18nManager.getString("overlay.layer"));
     private final Label digitsLabel = new Label();
     private final Label titleLabel = new Label();
-    private final Label hintLabel = new Label("Цифры — слой · Enter — применить · Esc — отмена");
+    private final Label hintLabel = new Label(I18nManager.getString("overlay.hint"));
     private final StringBuilder digits = new StringBuilder();
     private WindowInfo target;
     private Timeline showAnim;
@@ -181,11 +176,7 @@ public final class LayerOverlay {
                 updateDigits();
             }
         } else {
-<<<<<<< Updated upstream
-            int digit = digitOf(keyCode);
-=======
             int digit = parseDigitKey(keyCode);
->>>>>>> Stashed changes
             if (digit >= 0 && digits.length() < settings.overlayMaxDigits) {
                 digits.append(digit);
                 updateDigits();
@@ -209,11 +200,7 @@ public final class LayerOverlay {
         try {
             service.setLayer(w, layer);
         } catch (WindowGoneException e) {
-<<<<<<< Updated upstream
-            System.err.println("Оверлей: " + e.getMessage());
-=======
-            LOG.log(java.util.logging.Level.WARNING, "Оверлей: {0}", e.getMessage());
->>>>>>> Stashed changes
+            LOG.log(java.util.logging.Level.WARNING, I18nManager.getString("overlay.error") + ": {0}", e.getMessage());
         }
         hide();
     }
@@ -231,14 +218,7 @@ public final class LayerOverlay {
         stage.setY(y);
     }
 
-<<<<<<< Updated upstream
-    private int digitOf(int keyCode) {
-        // JNativeHook отдаёт и верхний ряд, и нампад кодами VC_0..VC_9
-        // (нампад отличается лишь keyLocation). Осторожно: это сканкоды,
-        // VC_1..VC_9 идут подряд (2..10), а VC_0 = 11 отдельно.
-=======
     public static int parseDigitKey(int keyCode) {
->>>>>>> Stashed changes
         if (keyCode == NativeKeyEvent.VC_0) {
             return 0;
         }

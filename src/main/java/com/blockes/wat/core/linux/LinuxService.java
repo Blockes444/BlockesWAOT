@@ -230,13 +230,8 @@ public final class LinuxService implements WindowService {
         event.window = w;
         event.messageType = atomNetWmState;
         event.format = 32;
-<<<<<<< Updated upstream
-        event.data.l[0] = stateAtom;
-        event.data.l[1] = add ? 1 : 0;
-=======
         event.data.l[0] = add ? 1 : 0;
         event.data.l[1] = stateAtom;
->>>>>>> Stashed changes
         event.data.l[2] = 0;
         event.data.l[3] = 0;
         event.data.l[4] = 0;
@@ -358,12 +353,9 @@ public final class LinuxService implements WindowService {
         }
         return registered;
     }
-<<<<<<< Updated upstream
-=======
 
     @Override
     public PinRegistry getRegistry() {
         return registry;
     }
->>>>>>> Stashed changes
 }
