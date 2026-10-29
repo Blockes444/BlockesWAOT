@@ -322,20 +322,20 @@ public final class LinuxService implements WindowService {
 
         sendNetWmState(w, atomNetWmStateAbove, true);
 
-        long bestBelow = NONE;
-        long bestBelowLayer = -1;
+        long bestAbove = NONE;
+        long bestAboveLayer = Integer.MAX_VALUE;
         for (Map.Entry<Long, Integer> e : registry.snapshot().entrySet()) {
             long other = e.getKey();
-            if (other == w || e.getValue() <= Layers.NORMAL || e.getValue() >= layer || e.getValue() <= bestBelowLayer) {
+            if (other == w || e.getValue() <= layer || e.getValue() >= bestAboveLayer) {
                 continue;
             }
-            bestBelow = other;
-            bestBelowLayer = e.getValue();
+            bestAbove = other;
+            bestAboveLayer = e.getValue();
         }
-        if (bestBelow != NONE) {
+        if (bestAbove != NONE) {
             Memory buf = new Memory(2L * Long.BYTES);
-            buf.setLong(0, w);
-            buf.setLong(Long.BYTES, bestBelow);
+            buf.setLong(0, bestAbove);
+            buf.setLong(Long.BYTES, w);
             x11.XRestackWindows(display, buf, 2);
         } else {
             x11.XRaiseWindow(display, w);
