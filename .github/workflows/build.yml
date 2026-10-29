@@ -27,9 +27,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             build_dir: Windows
-          - os: macos-latest
-            platform: macos
-            build_dir: macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
