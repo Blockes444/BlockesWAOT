@@ -59,6 +59,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <javafx.version>21.0.4</javafx.version>
+        <javafx.windows.version>17.0.21</javafx.windows.version>
         <jna.version>5.14.0</jna.version>
         <jnativehook.version>2.1.0</jnativehook.version>
         <gson.version>2.11.0</gson.version>
@@ -292,6 +293,7 @@
             </activation>
             <properties>
                 <build.dir>Windows</build.dir>
+                <javafx.version>${javafx.windows.version}</javafx.version>
                 <jpackage.executable>${java.home}/bin/jpackage.exe</jpackage.executable>
             </properties>
         </profile>
