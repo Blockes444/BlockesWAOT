@@ -314,7 +314,7 @@ public final class MainView {
         toolbar.getItems().addAll(searchField, refreshBtn, resetBtn, pinTopBtn, importBtn, exportBtn, platformLabel);
 
         table.setItems(filtered);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         table.setPlaceholder(new Label(t("main.noWindows")));
 
         TableColumn<WindowRow, String> titleCol = new TableColumn<>(t("main.windowTitle"));

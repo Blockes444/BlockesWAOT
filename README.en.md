@@ -22,11 +22,13 @@ English | [Русский](README.md)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Java 17](https://img.shields.io/badge/Java-17-blue)
-![JavaFX 21](https://img.shields.io/badge/JavaFX-21-green)
+![JavaFX](https://img.shields.io/badge/JavaFX-21%20(Linux%2FmacOS)%20%7C%2017%20(Windows)-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
 Manage window layers ("always on top") on Windows 10/11, Linux (X11), and macOS.
 JavaFX interface, global hotkeys, a quick layer-entry overlay, automatic rules, system tray, and animated light and dark themes.
+The Windows build targets Windows 10 and 11 x64 and uses JavaFX 17 for compatibility with older
+Windows releases. x86 and native ARM64 packages are not currently provided.
 
 > SPDX-License-Identifier: `GPL-3.0-only`. See [LICENSE](LICENSE) for the full text.
 

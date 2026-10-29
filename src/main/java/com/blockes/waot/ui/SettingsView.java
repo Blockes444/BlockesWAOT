@@ -267,7 +267,7 @@ public final class SettingsView {
         TableView<RuleRow> ruleTable = new TableView<>(visibleRuleRows);
         ruleTable.setAccessibleText(t("settings.rules.title"));
         ruleTable.setEditable(true);
-        ruleTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ruleTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         ruleTable.setPlaceholder(new Label(t("settings.rules.empty")));
         ruleTable.setPrefHeight(220);
         ruleFilter.setPromptText(t("settings.rules.search"));

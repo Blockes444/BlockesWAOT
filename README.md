@@ -22,11 +22,13 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Java 17](https://img.shields.io/badge/Java-17-blue)
-![JavaFX 21](https://img.shields.io/badge/JavaFX-21-green)
+![JavaFX](https://img.shields.io/badge/JavaFX-21%20(Linux%2FmacOS)%20%7C%2017%20(Windows)-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
 Управление слоями окон («поверх всех») на Windows 10/11, Linux (X11) и macOS.
 JavaFX-интерфейс, глобальные хоткеи, оверлей быстрого ввода слоя, авто-правила, трей, тёмная/светлая темы с анимациями.
+Windows-сборка рассчитана на Windows 10 и 11 x64; для совместимости со старыми выпусками
+Windows она использует JavaFX 17. Пакеты x86 и нативный ARM64 пока не выпускаются.
 
 > SPDX-License-Identifier: `GPL-3.0-only`. Полный текст — в файле [LICENSE](LICENSE).
 
