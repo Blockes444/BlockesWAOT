@@ -54,6 +54,9 @@ jobs:
               app_image = app_image.with_suffix(".app")
           if not app_image.is_dir():
               raise SystemExit(f"Expected jpackage app-image at {app_image}")
+            launcher_name = "BlockesWAOT.exe" if build_dir == "Windows" else "BlockesWAOT"
+            if not (app_image / "bin" / launcher_name).is_file():
+              raise SystemExit(f"Expected application launcher in {app_image / 'bin'}")
 
           output = pathlib.Path("dist")
           output.mkdir(exist_ok=True)
@@ -62,9 +65,10 @@ jobs:
           print(f"Created {archive}.zip")
           PY
 
-      - name: Copy executable JAR
+      - name: Copy Windows installer
+        if: matrix.platform == 'windows-x86_64'
         shell: bash
-        run: cp target/blockeswaot.jar "dist/BlockesWAOT-${{ matrix.platform }}.jar"
+        run: cp builds/Windows/BlockesWAOT-*.exe "dist/BlockesWAOT-${{ matrix.platform }}-setup.exe"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -75,7 +79,11 @@ jobs:
           retention-days: 14
 
   release:
-    if: github.event_name == 'release' && github.event.action == 'published'
+    if: >-
+      always() &&
+      github.event_name == 'release' &&
+      github.event.action == 'published' &&
+      needs.build.result != 'failure'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -84,11 +92,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
+          merge-multiple: true
 
       - name: Attach builds to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/**/*.zip
-            dist/**/*.jar
+            dist/*.zip
+            dist/*.exe
           generate_release_notes: true
