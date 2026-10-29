@@ -4,8 +4,7 @@
 
   This program is free software: you can redistribute it and/or modify
   it under the terms of the GNU General Public License as published by
-  the Free Software Foundation, either version 3 of the License, or
-  (at your option) any later version.
+  the Free Software Foundation, version 3 of the License.
 
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -15,7 +14,7 @@
   You should have received a copy of the GNU General Public License
   along with this program.  If not, see <https://gnu.org>.
 
-  SPDX-License-Identifier: GPL-3.0-or-later
+  SPDX-License-Identifier: GPL-3.0-only
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -23,29 +22,29 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.blockes</groupId>
-    <artifactId>blockeswat</artifactId>
-    <version>0.1.0</version>
+    <artifactId>blockeswaot</artifactId>
+    <version>2026.0.0</version>
     <packaging>jar</packaging>
 
-    <name>BlockesWAT</name>
-    <description>Blockes Windows Always Top — управление слоями окон (поверх всех) на Windows, Linux и macOS</description>
+    <name>BlockesWAOT</name>
+    <description>Blockes Windows Always on Top — управление слоями окон (поверх всех) на Windows, Linux и macOS</description>
     <url>https://github.com/Blockes444/BlockesWAT</url>
     <inceptionYear>2026</inceptionYear>
 
     <licenses>
         <license>
-            <name>GNU General Public License v3.0 or later</name>
+            <name>GNU General Public License v3.0 only</name>
             <url>https://www.gnu.org/licenses/gpl-3.0.html</url>
             <distribution>repo</distribution>
-            <comments>SPDX-License-Identifier: GPL-3.0-or-later</comments>
+            <comments>SPDX-License-Identifier: GPL-3.0-only</comments>
         </license>
     </licenses>
 
     <developers>
         <developer>
-            <id>blockes</id>
-            <name>Blockes</name>
-            <url>https://github.com/Blockes</url>
+            <id>MrBlockes444</id>
+            <name>MrBlockes444</name>
+            <url>https://github.com/Blockes444</url>
         </developer>
     </developers>
 
@@ -101,7 +100,7 @@
     </dependencies>
 
     <build>
-        <finalName>blockeswat</finalName>
+        <finalName>blockeswaot</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -172,7 +171,7 @@
                             <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
                         </manifest>
                         <manifestEntries>
-                            <Implementation-Title>BlockesWAT</Implementation-Title>
+                            <Implementation-Title>BlockesWAOT</Implementation-Title>
                             <Implementation-Vendor>Blockes</Implementation-Vendor>
                         </manifestEntries>
                     </archive>
@@ -193,9 +192,9 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.blockes.wat.Main</mainClass>
+                                    <mainClass>com.blockes.waot.Main</mainClass>
                                     <manifestEntries>
-                                        <Implementation-Title>BlockesWAT</Implementation-Title>
+                                        <Implementation-Title>BlockesWAOT</Implementation-Title>
                                         <Implementation-Version>${project.version}</Implementation-Version>
                                         <Implementation-Vendor>Blockes</Implementation-Vendor>
                                     </manifestEntries>
@@ -234,7 +233,7 @@
                                 <resource>
                                     <directory>${project.build.directory}</directory>
                                     <includes>
-                                        <include>blockeswat.jar</include>
+                                        <include>blockeswaot.jar</include>
                                     </includes>
                                 </resource>
                             </resources>
@@ -260,7 +259,7 @@
                                 <argument>--type</argument>
                                 <argument>app-image</argument>
                                 <argument>--name</argument>
-                                <argument>BlockesWAT</argument>
+                                <argument>BlockesWAOT</argument>
                                 <argument>--app-version</argument>
                                 <argument>${project.version}</argument>
                                 <argument>--vendor</argument>
@@ -270,7 +269,7 @@
                                 <argument>--main-jar</argument>
                                 <argument>${project.build.finalName}.jar</argument>
                                 <argument>--main-class</argument>
-                                <argument>com.blockes.wat.Main</argument>
+                                <argument>com.blockes.waot.Main</argument>
                                 <argument>--dest</argument>
                                 <argument>${project.basedir}/builds/${build.dir}</argument>
                                 <argument>--add-modules</argument>
