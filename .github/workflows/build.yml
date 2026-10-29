@@ -54,8 +54,8 @@ jobs:
               app_image = app_image.with_suffix(".app")
           if not app_image.is_dir():
               raise SystemExit(f"Expected jpackage app-image at {app_image}")
-            launcher_name = "BlockesWAOT.exe" if build_dir == "Windows" else "BlockesWAOT"
-            if not (app_image / "bin" / launcher_name).is_file():
+          launcher_name = "BlockesWAOT.exe" if build_dir == "Windows" else "BlockesWAOT"
+          if not (app_image / "bin" / launcher_name).is_file():
               raise SystemExit(f"Expected application launcher in {app_image / 'bin'}")
 
           output = pathlib.Path("dist")

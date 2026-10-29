@@ -295,6 +295,7 @@
                 <build.dir>Windows</build.dir>
                 <javafx.version>${javafx.windows.version}</javafx.version>
                 <jpackage.executable>${java.home}/bin/jpackage.exe</jpackage.executable>
+                <windows.installer.version>26.0.0</windows.installer.version>
             </properties>
             <build>
                 <plugins>
@@ -316,7 +317,7 @@
                                         <argument>--name</argument>
                                         <argument>BlockesWAOT</argument>
                                         <argument>--app-version</argument>
-                                        <argument>${project.version}</argument>
+                                        <argument>${windows.installer.version}</argument>
                                         <argument>--vendor</argument>
                                         <argument>Blockes</argument>
                                         <argument>--input</argument>
