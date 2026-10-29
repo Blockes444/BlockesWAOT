@@ -1,0 +1,46 @@
+/*
+ * Copyright (C) 2026 MrBlockes444
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://gnu.org>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
+package com.blockes.waot.core.macos;
+
+import com.sun.jna.Library;
+import com.sun.jna.Native;
+import com.sun.jna.Pointer;
+
+/** Нативные функции CoreFoundation. */
+interface CoreFoundation extends Library {
+
+    CoreFoundation INSTANCE = Native.load("CoreFoundation", CoreFoundation.class);
+
+    int kCFStringEncodingUTF8 = 0x08000100;
+    int kCFNumberSInt32Type = 3;
+
+    long CFArrayGetCount(Pointer array);
+
+    Pointer CFArrayGetValueAtIndex(Pointer array, long index);
+
+    Pointer CFDictionaryGetValue(Pointer dict, Pointer key);
+
+    String CFStringGetCStringPtr(Pointer str, int encoding);
+
+    boolean CFNumberGetValue(Pointer number, int theType, Pointer valuePtr);
+
+    Pointer CFStringCreateWithCString(Pointer alloc, String cStr, int encoding);
+
+    void CFRelease(Pointer cf);
+}

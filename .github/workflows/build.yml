@@ -1,6 +1,6 @@
 # Copyright (C) 2026 MrBlockes444
 #
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 
 name: Build and release
 
@@ -52,7 +52,7 @@ jobs:
           import sys
 
           build_dir, platform = sys.argv[1:]
-          app_image = pathlib.Path("builds") / build_dir / "BlockesWAT"
+          app_image = pathlib.Path("builds") / build_dir / "BlockesWAOT"
           if build_dir == "macOS":
               app_image = app_image.with_suffix(".app")
           if not app_image.is_dir():
@@ -60,19 +60,19 @@ jobs:
 
           output = pathlib.Path("dist")
           output.mkdir(exist_ok=True)
-          archive = output / f"BlockesWAT-{platform}"
+          archive = output / f"BlockesWAOT-{platform}"
           shutil.make_archive(str(archive), "zip", app_image.parent, app_image.name)
           print(f"Created {archive}.zip")
           PY
 
       - name: Copy executable JAR
         shell: bash
-        run: cp target/blockeswat.jar "dist/BlockesWAT-${{ matrix.platform }}.jar"
+        run: cp target/blockeswaot.jar "dist/BlockesWAOT-${{ matrix.platform }}.jar"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BlockesWAT-${{ matrix.platform }}
+          name: BlockesWAOT-${{ matrix.platform }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
