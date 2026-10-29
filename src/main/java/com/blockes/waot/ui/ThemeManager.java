@@ -29,8 +29,10 @@ import java.util.function.Consumer;
 public final class ThemeManager {
 
     private static final String BASE = "/css/base.css";
+    private static final String PIXEL = "/css/theme-pixel.css";
 
     private static Theme current = Theme.DARK;
+    private static boolean pixelStyle;
     private static final List<Consumer<Theme>> listeners = new ArrayList<>();
 
     private ThemeManager() {
@@ -65,10 +67,30 @@ public final class ThemeManager {
             if (themed != null) {
                 scene.getStylesheets().add(themed);
             }
+            if (pixelStyle) {
+                String pixel = resource(PIXEL);
+                if (pixel != null) {
+                    scene.getStylesheets().add(pixel);
+                }
+            }
         }
         for (Consumer<Theme> listener : List.copyOf(listeners)) {
             listener.accept(theme);
         }
+    }
+
+    public static void apply(Scene scene, String themeId, boolean usePixelStyle) {
+        pixelStyle = usePixelStyle;
+        apply(scene, Theme.orDefault(themeId));
+    }
+
+    public static void setPixelStyle(Scene scene, boolean enabled) {
+        pixelStyle = enabled;
+        apply(scene, current);
+    }
+
+    public static boolean isPixelStyleEnabled() {
+        return pixelStyle;
     }
 
     private static String resource(String path) {

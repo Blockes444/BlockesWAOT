@@ -369,7 +369,7 @@ public final class MainView {
 
         VBox.setVgrow(table, Priority.ALWAYS);
         settingsView = new SettingsView(settings, onSettingsSaved, onPersist, onLanguageChanged,
-                settingsStore, onBackupRestored);
+            settingsStore, onBackupRestored, this::applyUiScale);
         settingsPage = settingsView.build();
 
         buildSidebar(aboutBtn);
@@ -398,6 +398,12 @@ public final class MainView {
                 event.consume();
             }
         });
+        root.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, event -> {
+            if (event.isControlDown() && event.getDeltaY() != 0) {
+                settingsView.adjustUiScale(event.getDeltaY() > 0 ? 10 : -10);
+                event.consume();
+            }
+        });
 
         if (!service.isSupported()) {
             Label warn = new Label(t("main.unsupportedPlatform", service.platformName()));
@@ -407,6 +413,11 @@ public final class MainView {
             topBox.getStyleClass().add("warn-banner");
             windowsPage.getChildren().setAll(topBox, table);
         }
+    }
+
+    private void applyUiScale(int scalePercent) {
+        settings.uiScalePercent = scalePercent;
+        root.setStyle("-fx-font-size: " + (13.0 * scalePercent / 100.0) + "px;");
     }
 
     /** Сайдбар: логотип, навигация, spacer, About + версия. */

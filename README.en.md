@@ -21,7 +21,7 @@
 English | [Русский](README.md)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Java 17](https://img.shields.io/badge/Java-17-blue)
+![Runtime](https://img.shields.io/badge/release-runtime%20included-green)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21%20(Linux%2FmacOS)%20%7C%2017%20(Windows)-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
@@ -29,6 +29,8 @@ Manage window layers ("always on top") on Windows 10/11, Linux (X11), and macOS.
 JavaFX interface, global hotkeys, a quick layer-entry overlay, automatic rules, system tray, and animated light and dark themes.
 The Windows build targets Windows 10 and 11 x64 and uses JavaFX 17 for compatibility with older
 Windows releases. x86 and native ARM64 packages are not currently provided.
+The Windows installer and portable ZIP include a runtime, so Java does not need to be installed.
+The Linux ZIP also contains a ready-to-run app image with its runtime.
 
 > SPDX-License-Identifier: `GPL-3.0-only`. See [LICENSE](LICENSE) for the full text.
 
@@ -62,7 +64,7 @@ Requirements: JDK 17+ and Maven 3.9+.
 # Build the JAR (without jpackage) and run tests
 mvn -B package -DskipJpackage=true
 
-# Full build: JAR + app image
+# Full build: JAR + app image; Windows also creates an EXE installer
 mvn -B package
 
 # Run from the JAR
