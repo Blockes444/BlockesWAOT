@@ -66,12 +66,6 @@ mvn -B package
 java -jar target/blockeswat.jar
 ```
 
-Готовые app-image после полного билда (каждый содержит собственный runtime Java):
-
-- Windows: `builds/Windows/BlockesWAT/BlockesWAT.exe`
-- Linux: `builds/Linux/BlockesWAT/`
-- macOS: `builds/macOS/BlockesWAT.app`
-
 Для Linux используется X11; приложение можно запускать из X11-сеанса GNOME, KDE Plasma,
 Xfce и других окружений. Wayland пока не поддерживается. На Linux системе также должны быть
 установлены необходимые системные библиотеки JavaFX/X11.
@@ -96,21 +90,6 @@ Xfce и других окружений. Wayland пока не поддержи�
 выключен по умолчанию и создаёт пользовательскую запись запуска для Windows, Linux (XDG Autostart)
 или macOS (LaunchAgent); он доступен при запуске упакованного приложения/JAR.
 «Закрывать в трей» действует только если системный трей доступен.
-
-## Разработка
-
-```sh
-mvn -B package -DskipJpackage=true   # быстро, без jpackage
-mvn -B test                          # unit-тесты
-```
-
-Структура: `src/main/java/com/blockes/wat/{core,ui,overlay,hotkeys,tray,settings,watch}`.
-Платформы: `core/windows` (JNA User32/Dwmapi), `core/linux` (X11), `core/macos` (CoreGraphics).
-
-Релиз: создай и опубликуй GitHub Release — workflow `build.yml` запустит тесты и соберёт
-app-image на Windows, Linux и macOS. Архивы app-image и platform-specific jar-файлы будут
-автоматически прикреплены к релизу. Workflow также запускается при push в `main`/`master`,
-pull request и вручную, но в этих случаях только сохраняет сборки как Actions artifacts.
 
 ## Лицензия
 
