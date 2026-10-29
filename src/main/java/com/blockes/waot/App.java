@@ -151,7 +151,7 @@ public final class App extends Application {
         
         pickerRef[0] = picker;
 
-        Scene scene = new Scene(picker.getRoot(), 900, 720);
+        Scene scene = new Scene(picker.getRoot(), 900, 620);
         stage.setScene(scene);
         stage.show();
     }
@@ -198,7 +198,7 @@ public final class App extends Application {
         initMainWindow(stage);
 
         StackPane container = new StackPane(picker.getRoot());
-        Scene scene = new Scene(container, 900, 720);
+        Scene scene = new Scene(container, 900, 620);
         stage.setScene(scene);
 
         ThemeManager.apply(scene, settings.theme);
