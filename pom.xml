@@ -29,7 +29,7 @@
 
     <name>BlockesWAT</name>
     <description>Blockes Windows Always Top — управление слоями окон (поверх всех) на Windows, Linux и macOS</description>
-    <url>https://github.com/Blockes/BlockesWAT</url>
+    <url>https://github.com/Blockes444/BlockesWAT</url>
     <inceptionYear>2026</inceptionYear>
 
     <licenses>
@@ -50,9 +50,9 @@
     </developers>
 
     <scm>
-        <connection>scm:git:git://github.com/Blockes/BlockesWAT.git</connection>
-        <developerConnection>scm:git:ssh://github.com/Blockes/BlockesWAT.git</developerConnection>
-        <url>https://github.com/Blockes/BlockesWAT</url>
+        <connection>scm:git:git://github.com/Blockes444/BlockesWAT.git</connection>
+        <developerConnection>scm:git:ssh://github.com/Blockes444/BlockesWAT.git</developerConnection>
+        <url>https://github.com/Blockes444/BlockesWAT</url>
         <tag>HEAD</tag>
     </scm>
 
@@ -138,9 +138,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-<<<<<<< Updated upstream
-                <version>3.2.5</version>
-=======
                 <version>3.3.1</version>
             </plugin>
             <plugin>
@@ -163,7 +160,6 @@
                         </configuration>
                     </execution>
                 </executions>
->>>>>>> Stashed changes
             </plugin>
 
             <plugin>

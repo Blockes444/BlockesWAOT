@@ -22,7 +22,9 @@ package com.blockes.wat.ui;
 import com.blockes.wat.core.WindowGoneException;
 import com.blockes.wat.core.WindowInfo;
 import com.blockes.wat.core.WindowService;
+import com.blockes.wat.i18n.I18nManager;
 import com.blockes.wat.settings.Settings;
+import com.blockes.wat.settings.SettingsStore;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -43,6 +45,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToolBar;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -56,6 +60,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** Главное окно: таблица окон, поиск, селектор слоя. */
 public final class MainView {
@@ -72,15 +77,13 @@ public final class MainView {
     private final FilteredList<WindowRow> filtered = new FilteredList<>(items);
     private final TextField searchField = new TextField();
     private final Label statusLabel = new Label();
-<<<<<<< Updated upstream
     private final Label platformLabel = new Label();
-=======
->>>>>>> Stashed changes
     private final Map<Long, WindowRow> byHandle = new HashMap<>();
     private final VBox sidebar = new VBox();
     private final StackPane pages = new StackPane();
     private final VBox windowsPage = new VBox();
     private javafx.scene.control.ScrollPane settingsPage;
+    private SettingsView settingsView;
     private Button windowsNavBtn;
     private Button settingsNavBtn;
     private FadeTransition statusFade;
@@ -91,10 +94,23 @@ public final class MainView {
     }
 
     public MainView(WindowService service, Settings settings, Runnable onSettingsSaved,
-                    java.util.function.Consumer<Settings> onPersist) {
+                    java.util.function.Predicate<Settings> onPersist) {
+        this(service, settings, onSettingsSaved, onPersist, () -> {
+        });
+    }
+
+    public MainView(WindowService service, Settings settings, Runnable onSettingsSaved,
+                    java.util.function.Predicate<Settings> onPersist, Runnable onLanguageChanged) {
+        this(service, settings, onSettingsSaved, onPersist, onLanguageChanged, null, null);
+    }
+
+    public MainView(WindowService service, Settings settings, Runnable onSettingsSaved,
+                    java.util.function.Predicate<Settings> onPersist, Runnable onLanguageChanged,
+                    SettingsStore settingsStore, Consumer<Settings> onBackupRestored) {
         this.service = service;
         this.settings = settings;
-        buildUi(settings, onSettingsSaved, onPersist);
+        buildUi(settings, onSettingsSaved, onPersist, onLanguageChanged,
+                settingsStore, onBackupRestored);
         refresh();
         startAutoRefresh();
     }
@@ -118,13 +134,13 @@ public final class MainView {
             service.setLayer(row.info(), layer);
             row.setLayer(layer);
             updateStatus(row);
-            setStatus("Слой " + layer + " применён к «" + row.titleProperty().get() + "»");
+            setStatus(t("status.layerApplied", layer, row.titleProperty().get()));
         } catch (WindowGoneException e) {
             items.remove(row);
             byHandle.remove(row.handle());
-            setStatus("Окно закрыто: " + row.titleProperty().get());
+            setStatus(t("status.windowClosed", row.titleProperty().get()));
         } catch (Exception e) {
-            setStatus("Ошибка: " + e.getMessage());
+            setStatus(t("status.error", e.getMessage()));
         }
     }
 
@@ -152,44 +168,15 @@ public final class MainView {
         });
     }
 
-<<<<<<< Updated upstream
-    public void refresh() {        List<WindowInfo> windows;
-=======
     public void refresh() {
         List<WindowInfo> windows;
->>>>>>> Stashed changes
         try {
             windows = service.listWindows();
         } catch (Exception e) {
-            setStatus("Ошибка получения списка окон: " + e.getMessage());
+            setStatus(t("status.windowListError", e.getMessage()));
             return;
         }
 
-<<<<<<< Updated upstream
-        Map<Long, WindowRow> keep = new HashMap<>();
-        for (WindowRow row : items) {
-            keep.put(row.handle(), row);
-        }
-        items.clear();
-        byHandle.clear();
-
-        for (WindowInfo info : windows) {
-            WindowRow row = keep.remove(info.getHandle());
-            if (row == null) {
-                row = new WindowRow(info, service.getLayer(info));
-            } else {
-                row.sync(info);
-                row.setLayer(service.getLayer(info));
-            }
-            updateStatus(row);
-            items.add(row);
-            byHandle.put(row.handle(), row);
-        }
-        setStatus("Окон: " + windows.size()
-                + " · закреплено: " + items.stream().filter(r -> r.getLayer() > 0).count());
-        // Subtle fade-in so list updates feel alive.
-        ThemeTransition.fadeIn(table, 220);
-=======
         Map<Long, WindowRow> currentByHandle = new HashMap<>(byHandle);
         Map<Long, WindowRow> nextByHandle = new HashMap<>();
         boolean changed = false;
@@ -219,12 +206,11 @@ public final class MainView {
         byHandle.clear();
         byHandle.putAll(nextByHandle);
 
-        setStatus("Окон: " + windows.size()
-                + " · закреплено: " + items.stream().filter(r -> r.getLayer() > 0).count());
+        setStatus(t("status.windowCount", windows.size(),
+                items.stream().filter(r -> r.getLayer() > 0).count()));
         if (changed) {
             ThemeTransition.fadeIn(table, 220);
         }
->>>>>>> Stashed changes
     }
 
     /** Автообновление списка каждые 5 сек, чтобы подхватить новые/закрытые окна. */
@@ -245,10 +231,25 @@ public final class MainView {
         }
     }
 
+    public void flushPendingSettingsSave() {
+        if (settingsView != null) {
+            settingsView.flushPendingSave();
+        }
+    }
+
+    public void cancelPendingSettingsSave() {
+        if (settingsView != null) {
+            settingsView.cancelPendingSave();
+        }
+    }
+
     private void buildUi(Settings settings, Runnable onSettingsSaved,
-                       java.util.function.Consumer<Settings> onPersist) {
+                       java.util.function.Predicate<Settings> onPersist,
+                       Runnable onLanguageChanged, SettingsStore settingsStore,
+                       Consumer<Settings> onBackupRestored) {
+        root.setStyle("-fx-font-size: " + (13.0 * settings.uiScalePercent / 100.0) + "px;");
         ToolBar toolbar = new ToolBar();
-        searchField.setPromptText("Поиск окна…");
+        searchField.setPromptText(t("main.search"));
         searchField.setPrefWidth(260);
         searchField.textProperty().addListener((obs, old, query) -> {
             String q = query == null ? "" : query.trim().toLowerCase();
@@ -257,46 +258,48 @@ public final class MainView {
                     || row.processProperty().get().toLowerCase().contains(q));
         });
 
-        Button refreshBtn = new Button("Обновить список");
+        Button refreshBtn = new Button(t("main.refresh"));
+        refreshBtn.setAccessibleText(t("main.refresh"));
         refreshBtn.setOnAction(e -> refresh());
 
-        Button resetBtn = new Button("Сбросить все слои");
+        Button resetBtn = new Button(t("main.reset"));
+        resetBtn.setAccessibleText(t("main.reset"));
         resetBtn.setOnAction(e -> resetAll());
 
-<<<<<<< Updated upstream
-        Button pinTopBtn = new Button("Закрепить активное");
-        pinTopBtn.setTooltip(new javafx.scene.control.Tooltip("Поставить активное окно на слой 1"));
+        Button pinTopBtn = new Button(t("main.pinActive"));
+        pinTopBtn.setTooltip(new javafx.scene.control.Tooltip(t("main.pinActive.tooltip")));
         pinTopBtn.setOnAction(e -> {
             WindowInfo active = service.getActiveWindow();
             if (active != null) {
                 setLayerFor(active, 1);
             } else {
-                setStatus("Нет активного окна");
-=======
-        Button importBtn = new Button("Импорт CSV");
-        importBtn.setTooltip(new javafx.scene.control.Tooltip("Загрузить закреплённые окна из CSV"));
+                setStatus(t("status.noActiveWindow"));
+            }
+        });
+
+        Button importBtn = new Button(t("main.importCsv"));
+        importBtn.setTooltip(new javafx.scene.control.Tooltip(t("main.importCsv.tooltip")));
         importBtn.setOnAction(e -> {
             FileChooser chooser = new FileChooser();
-            chooser.setTitle("Импорт закреплённых окон");
+            chooser.setTitle(t("main.importCsv.title"));
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV", "*.csv"));
             java.io.File file = chooser.showOpenDialog(table.getScene() != null
                     ? table.getScene().getWindow() : null);
             if (file != null) {
                 importPinnedCsv(file);
->>>>>>> Stashed changes
             }
         });
 
-        Button aboutBtn = new Button("ℹ  О программе");
+        Button aboutBtn = new Button("ℹ  " + t("main.about"));
         aboutBtn.getStyleClass().add("nav-button");
         aboutBtn.setMaxWidth(Double.MAX_VALUE);
         aboutBtn.setOnAction(e -> showAbout());
 
-        Button exportBtn = new Button("Экспорт CSV");
-        exportBtn.setTooltip(new javafx.scene.control.Tooltip("Сохранить закреплённые окна в CSV"));
+        Button exportBtn = new Button(t("main.exportCsv"));
+        exportBtn.setTooltip(new javafx.scene.control.Tooltip(t("main.exportCsv.tooltip")));
         exportBtn.setOnAction(e -> {
             FileChooser chooser = new FileChooser();
-            chooser.setTitle("Экспорт закреплённых окон");
+            chooser.setTitle(t("main.exportCsv.title"));
             chooser.setInitialFileName("blockeswat-pinned.csv");
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV", "*.csv"));
             java.io.File file = chooser.showSaveDialog(table.getScene() != null
@@ -306,33 +309,29 @@ public final class MainView {
             }
         });
 
-<<<<<<< Updated upstream
         platformLabel.setText(service.platformName());
         platformLabel.getStyleClass().add("platform-badge");
 
-        toolbar.getItems().addAll(searchField, refreshBtn, resetBtn, pinTopBtn, exportBtn, platformLabel);
-=======
-        toolbar.getItems().addAll(searchField, refreshBtn, resetBtn, importBtn, exportBtn);
->>>>>>> Stashed changes
+        toolbar.getItems().addAll(searchField, refreshBtn, resetBtn, pinTopBtn, importBtn, exportBtn, platformLabel);
 
         table.setItems(filtered);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPlaceholder(new Label("Нет открытых окон"));
+        table.setPlaceholder(new Label(t("main.noWindows")));
 
-        TableColumn<WindowRow, String> titleCol = new TableColumn<>("Заголовок окна");
+        TableColumn<WindowRow, String> titleCol = new TableColumn<>(t("main.windowTitle"));
         titleCol.setCellValueFactory(c -> c.getValue().titleProperty());
         titleCol.setPrefWidth(360);
 
-        TableColumn<WindowRow, String> processCol = new TableColumn<>("Процесс");
+        TableColumn<WindowRow, String> processCol = new TableColumn<>(t("main.process"));
         processCol.setCellValueFactory(c -> c.getValue().processProperty());
         processCol.setPrefWidth(160);
 
-        TableColumn<WindowRow, Integer> layerCol = new TableColumn<>("Слой");
+        TableColumn<WindowRow, Integer> layerCol = new TableColumn<>(t("settings.layer"));
         layerCol.setCellValueFactory(c -> c.getValue().layerProperty().asObject());
         layerCol.setPrefWidth(130);
         layerCol.setCellFactory(col -> new LayerCell(this::applyLayer));
 
-        TableColumn<WindowRow, String> statusCol = new TableColumn<>("Статус");
+        TableColumn<WindowRow, String> statusCol = new TableColumn<>(t("main.status"));
         statusCol.setCellValueFactory(c -> c.getValue().statusProperty());
         statusCol.setPrefWidth(150);
 
@@ -370,7 +369,9 @@ public final class MainView {
         });
 
         VBox.setVgrow(table, Priority.ALWAYS);
-        settingsPage = new SettingsView(settings, onSettingsSaved, onPersist).build();
+        settingsView = new SettingsView(settings, onSettingsSaved, onPersist, onLanguageChanged,
+                settingsStore, onBackupRestored);
+        settingsPage = settingsView.build();
 
         buildSidebar(aboutBtn);
         windowsPage.getChildren().addAll(toolbar, table);
@@ -385,11 +386,22 @@ public final class MainView {
 
         root.setCenter(pages);
         root.setBottom(statusBar);
+        root.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.isControlDown() && event.getCode() == KeyCode.F) {
+                searchField.requestFocus();
+                searchField.selectAll();
+                event.consume();
+            } else if (event.getCode() == KeyCode.F5) {
+                refresh();
+                event.consume();
+            } else if (event.getCode() == KeyCode.ESCAPE && !searchField.getText().isEmpty()) {
+                searchField.clear();
+                event.consume();
+            }
+        });
 
         if (!service.isSupported()) {
-            Label warn = new Label("Платформа «" + service.platformName()
-                    + "» пока не поддерживает управление окнами. "
-                    + "Функции будут доступны в следующих версиях.");
+            Label warn = new Label(t("main.unsupportedPlatform", service.platformName()));
             warn.setWrapText(true);
             warn.getStyleClass().add("warn-banner");
             VBox topBox = new VBox(toolbar, warn);
@@ -408,8 +420,8 @@ public final class MainView {
         HBox logo = new HBox(6, dot, name);
         logo.setAlignment(Pos.CENTER_LEFT);
 
-        windowsNavBtn = navButton("▭  Окна", true, () -> showPage(true));
-        settingsNavBtn = navButton("⚙  Настройки", false, () -> showPage(false));
+        windowsNavBtn = navButton("▭  " + t("main.windows"), true, () -> showPage(true));
+        settingsNavBtn = navButton("⚙  " + t("main.settings"), false, () -> showPage(false));
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
@@ -470,10 +482,10 @@ public final class MainView {
     private void updateStatus(WindowRow row) {
         int layer = row.getLayer();
         if (service.isSelfTopmost(row.info())) {
-            row.setStatus("Сам держит себя поверх всех");
+            row.setStatus(t("status.selfPinned"));
             return;
         }
-        row.setStatus(layer > 0 ? "Поверх всех · слой " + layer : "Обычный");
+        row.setStatus(layer > 0 ? t("status.pinnedLayer", layer) : t("status.normal"));
     }
 
     private void resetAll() {
@@ -481,7 +493,7 @@ public final class MainView {
         for (WindowRow row : pinned) {
             applyLayer(row, 0);
         }
-        setStatus("Все слои сброшены");
+        setStatus(t("status.resetAll"));
     }
 
     private void setStatus(String text) {
@@ -499,11 +511,9 @@ public final class MainView {
 
     private void showAbout() {
         Alert about = new Alert(Alert.AlertType.INFORMATION);
-        about.setTitle("О программе");
-        about.setHeaderText("◉ BlockesWAT — Blockes Windows Always Top");
-        about.setContentText("Управление слоями окон (поверх всех) на Windows, Linux и macOS.\n"
-                + "Версия " + appVersion() + " · Лицензия GPL-3.0-or-later.\n"
-                + "Исходники: https://github.com/Blockes/BlockesWAT");
+        about.setTitle(t("main.about"));
+        about.setHeaderText("◉ BlockesWAT");
+        about.setContentText(t("main.about.text", appVersion()));
         // Тот же фиолетовый стиль, что у главного окна.
         if (table.getScene() != null) {
             about.getDialogPane().getStylesheets().addAll(table.getScene().getStylesheets());
@@ -531,42 +541,30 @@ public final class MainView {
         return (v == null || v.isBlank()) ? "dev" : v;
     }
 
-<<<<<<< Updated upstream
     /** Экспорт закреплённых окон в CSV (для отчётов / бэкапа). */
-=======
->>>>>>> Stashed changes
     public void exportPinnedCsv(java.io.File file) {
         try (java.io.PrintWriter out = new java.io.PrintWriter(file, java.nio.charset.StandardCharsets.UTF_8)) {
             out.println("handle,title,process,layer,status");
             for (WindowRow r : items) {
                 if (r.getLayer() > 0) {
-<<<<<<< Updated upstream
-                    out.printf("%d,\"%s\",\"%s\",%d,\"%s\"%n", r.handle(),
-                            r.titleProperty().get().replace("\"", "\"\""),
-                            r.processProperty().get().replace("\"", "\"\""),
-                            r.getLayer(), r.getStatus());
-=======
                     out.printf("%d,%s,%s,%d,%s%n", r.handle(),
                             csvField(r.titleProperty().get()),
                             csvField(r.processProperty().get()),
                             r.getLayer(), csvField(r.getStatus()));
->>>>>>> Stashed changes
                 }
             }
-            setStatus("Экспортировано в " + file.getName());
+            setStatus(t("status.csvExported", file.getName()));
         } catch (Exception ex) {
-            setStatus("Ошибка экспорта: " + ex.getMessage());
+            setStatus(t("status.csvExportError", ex.getMessage()));
         }
     }
 
-<<<<<<< Updated upstream
-=======
     public void importPinnedCsv(java.io.File file) {
         int count = 0;
         try (java.io.BufferedReader reader = java.nio.file.Files.newBufferedReader(file.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
             String header = reader.readLine();
             if (header == null) {
-                setStatus("Пустой файл");
+                setStatus(t("status.emptyFile"));
                 return;
             }
             String line;
@@ -588,10 +586,14 @@ public final class MainView {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            setStatus("Импортировано: " + count + " окон из " + file.getName());
+            setStatus(t("status.csvImported", count, file.getName()));
         } catch (Exception ex) {
-            setStatus("Ошибка импорта: " + ex.getMessage());
+            setStatus(t("status.csvImportError", ex.getMessage()));
         }
+    }
+
+    private static String t(String key, Object... args) {
+        return I18nManager.format(key, args);
     }
 
     private static String[] parseCsvLine(String line) {
@@ -637,7 +639,6 @@ public final class MainView {
         return sanitized;
     }
 
->>>>>>> Stashed changes
     /** Ячейка-спиннер для выбора слоя. */
     private static final class LayerCell extends TableCell<WindowRow, Integer> {
 

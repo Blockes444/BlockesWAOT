@@ -20,6 +20,7 @@
 package com.blockes.wat.ui;
 
 import com.blockes.wat.core.WindowInfo;
+import com.blockes.wat.i18n.I18nManager;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -32,7 +33,7 @@ public final class WindowRow {
     private final StringProperty title = new SimpleStringProperty();
     private final StringProperty process = new SimpleStringProperty();
     private final IntegerProperty layer = new SimpleIntegerProperty();
-    private final StringProperty status = new SimpleStringProperty("Обычный");
+    private final StringProperty status = new SimpleStringProperty(I18nManager.getString("status.normal"));
 
     public WindowRow(WindowInfo info, int layer) {
         this.info = info;

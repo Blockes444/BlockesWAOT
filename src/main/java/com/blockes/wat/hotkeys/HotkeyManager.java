@@ -31,13 +31,10 @@ import java.util.Map;
 /** Глобальные горячие клавиши через JNativeHook. */
 public final class HotkeyManager implements NativeKeyListener {
 
-<<<<<<< Updated upstream
-=======
     private static final java.util.logging.Logger LOG =
             java.util.logging.Logger.getLogger(HotkeyManager.class.getName());
 
     @FunctionalInterface
->>>>>>> Stashed changes
     public interface Callbacks {
         void onLayerHotkey(int layer);
     }
@@ -72,11 +69,7 @@ public final class HotkeyManager implements NativeKeyListener {
             running = true;
         } catch (Exception e) {
             running = false;
-<<<<<<< Updated upstream
-            System.err.println("Глобальные хуки клавиш недоступны: " + e.getMessage());
-=======
             LOG.log(java.util.logging.Level.WARNING, "Глобальные хуки клавиш недоступны: {0}", e.getMessage());
->>>>>>> Stashed changes
         }
     }
 
@@ -190,7 +183,7 @@ public final class HotkeyManager implements NativeKeyListener {
             NativeKeyEvent.VC_F22, NativeKeyEvent.VC_F23, NativeKeyEvent.VC_F24,
     };
 
-    private static int parseKey(String name) {
+    static int parseKey(String name) {
         switch (name) {
             case "SPACE" -> {
                 return NativeKeyEvent.VC_SPACE;

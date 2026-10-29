@@ -40,6 +40,26 @@ class SettingsTest {
     }
 
     @Test
+    void copiesRestoredSettingsIntoExistingInstanceWithoutSharingCollections() {
+        Settings current = new Settings();
+        Settings restored = new Settings();
+        restored.theme = "gold";
+        restored.language = "fr";
+        restored.overlayEnabled = true;
+        restored.rules.add(new Settings.WindowRule("app", "title", 3, true));
+
+        current.copyFrom(restored);
+
+        assertEquals("gold", current.theme);
+        assertEquals("fr", current.language);
+        assertTrue(current.overlayEnabled);
+        assertEquals(restored.rules, current.rules);
+        assertNotSame(restored.layerHotkeys, current.layerHotkeys);
+        assertNotSame(restored.rules, current.rules);
+        assertNotSame(restored.rules.get(0), current.rules.get(0));
+    }
+
+    @Test
     void loadMigratesOldConfigWithoutLayerZero(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("settings.json");
         // Старый конфиг: свой комбо плюс отсутствующий слой 0.

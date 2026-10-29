@@ -19,14 +19,13 @@
 
 package com.blockes.wat;
 
-<<<<<<< Updated upstream
-=======
 import com.blockes.wat.core.Layers;
->>>>>>> Stashed changes
 import com.blockes.wat.core.ServiceFactory;
 import com.blockes.wat.core.WindowInfo;
 import com.blockes.wat.core.WindowService;
 import com.blockes.wat.hotkeys.HotkeyManager;
+import com.blockes.wat.i18n.I18nManager;
+import com.blockes.wat.i18n.LanguageOption;
 import com.blockes.wat.overlay.DragDetector;
 import com.blockes.wat.overlay.LayerOverlay;
 import com.blockes.wat.settings.Settings;
@@ -50,20 +49,14 @@ import org.jnativehook.GlobalScreen;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
-<<<<<<< Updated upstream
-=======
 import java.util.logging.Level;
 import java.util.logging.Logger;
->>>>>>> Stashed changes
 
 /** Главное JavaFX-приложение BlockesWAT — Blockes Windows Always Top. */
 public final class App extends Application {
 
-<<<<<<< Updated upstream
-=======
     private static final Logger LOG = Logger.getLogger(App.class.getName());
 
->>>>>>> Stashed changes
     private WindowService service;
     private Settings settings;
     private SettingsStore store;
@@ -89,7 +82,7 @@ public final class App extends Application {
             instanceLock = new ServerSocket(SINGLE_INSTANCE_PORT, 1, InetAddress.getByName("127.0.0.1"));
         } catch (IOException e) {
             Alert already = new Alert(Alert.AlertType.WARNING,
-                    "BlockesWAT уже запущен — вторая копия не нужна.", ButtonType.OK);
+                    I18nManager.getString("app.alreadyRunning"), ButtonType.OK);
             already.setHeaderText(null);
             already.setTitle("BlockesWAT");
             already.showAndWait();
@@ -99,18 +92,22 @@ public final class App extends Application {
 
         service = ServiceFactory.create();
         store = SettingsStore.inHome();
+        boolean firstRun = store.isFirstRun();
         settings = store.load();
+        var language = "auto".equals(settings.language)
+                ? LanguageOption.forSystemLocale(java.util.Locale.getDefault())
+                : LanguageOption.byId(settings.language);
+        I18nManager.initialize(language.locale());
+        if (store.wasRecoveredFromBackup()) {
+            Alert recovered = new Alert(Alert.AlertType.WARNING,
+                    I18nManager.getString("settings.persistence.recovered"), ButtonType.OK);
+            recovered.setHeaderText(null);
+            recovered.setTitle(I18nManager.getString("app.title"));
+            recovered.showAndWait();
+        }
 
         overlay = new LayerOverlay(service, settings);
         dragDetector = new DragDetector(service, overlay, settings);
-<<<<<<< Updated upstream
-        hotkeys = new HotkeyManager(settings, layer -> Platform.runLater(() -> {
-            WindowInfo active = service.getActiveWindow();
-            if (active != null && view != null) {
-                view.setLayerFor(active, layer);
-            }
-        }));
-=======
         hotkeys = new HotkeyManager(settings, layer -> {
             WindowInfo active = service.getActiveWindow();
             Platform.runLater(() -> {
@@ -119,13 +116,12 @@ public final class App extends Application {
                 }
             });
         });
->>>>>>> Stashed changes
 
-        stage.setTitle("BlockesWAT — Blockes Windows Always Top");
+        stage.setTitle(I18nManager.getString("app.title"));
         stage.setMinWidth(640);
         stage.setMinHeight(360);
 
-        if (settings.theme == null || settings.theme.isBlank()) {
+        if (firstRun) {
             showThemePicker(stage);
         } else {
             launchMain(stage);
@@ -134,32 +130,36 @@ public final class App extends Application {
 
     private void showThemePicker(Stage stage) {
         ThemePickerView[] pickerRef = new ThemePickerView[1];
-        
-        ThemePickerView picker = new ThemePickerView(theme -> {
-            settings.theme = theme.id();
-            store.save(settings);
+        LanguageOption selectedLanguage = "auto".equals(settings.language)
+                ? new LanguageOption("auto", I18nManager.getString("language.auto"),
+                        LanguageOption.forSystemLocale(java.util.Locale.getDefault()).locale())
+                : LanguageOption.byId(settings.language);
+
+        ThemePickerView picker = new ThemePickerView(selectedLanguage, selection -> {
+            settings.theme = selection.theme().id();
+            settings.language = selection.language().id();
+            I18nManager.initialize(selection.language().locale());
+            stage.setTitle(I18nManager.getString("app.title"));
+            if (!store.save(settings)) {
+                Alert saveError = new Alert(Alert.AlertType.ERROR,
+                        I18nManager.getString("settings.persistence.error"), ButtonType.OK);
+                saveError.setHeaderText(null);
+                saveError.setTitle(I18nManager.getString("app.title"));
+                saveError.showAndWait();
+            }
             launchMainWithTransition(stage, pickerRef[0]);
         });
         
         pickerRef[0] = picker;
 
-        Scene scene = new Scene(picker.getRoot(), 860, 540);
+        Scene scene = new Scene(picker.getRoot(), 900, 720);
         stage.setScene(scene);
         stage.show();
     }
 
-<<<<<<< Updated upstream
-    private void launchMainWithTransition(Stage stage, ThemePickerView picker) {
-        view = new MainView(service, settings, this::onSettingsChanged, store::save);
-
-        tray = new TrayManager(
-                this::toggleMainWindow,
-                this::shutdown,
-                view::rows,
-                row -> view.applyLayer(row, 0));
-=======
     private void initMainWindow(Stage stage) {
-        view = new MainView(service, settings, this::onSettingsChanged, store::save);
+        view = new MainView(service, settings, this::onSettingsChanged, store::save,
+                this::reloadMainUi, store, this::applyRestoredSettings);
 
         tray = new TrayManager(
                 new TrayManager.Callbacks() {
@@ -167,22 +167,17 @@ public final class App extends Application {
                     @Override public void exit() { App.this.shutdown(); }
                     @Override public void unpin(long handle) {
                         Platform.runLater(() -> {
-                            try { service.setLayer(new WindowInfo(handle, "", "", 0, 0, 0, 0, 0), Layers.NORMAL); } catch (Exception ignored) {}
+                            view.setLayerFor(new WindowInfo(handle, "", "", 0, 0, 0, 0, 0), Layers.NORMAL);
                         });
                     }
                 },
                 service.getRegistry(),
                 service);
->>>>>>> Stashed changes
         tray.start();
 
         watcher = new WindowWatcher(service, () -> settings.rules, () -> Platform.runLater(() -> {
             view.syncLayers();
-<<<<<<< Updated upstream
-            tray.refreshPinned(view.rows());
-=======
             tray.refreshPinned();
->>>>>>> Stashed changes
         }));
         watcher.start();
 
@@ -190,10 +185,8 @@ public final class App extends Application {
             startHooks();
         }
 
-<<<<<<< Updated upstream
-=======
         stage.setOnCloseRequest(e -> {
-            if (tray.isAvailable()) {
+            if (settings.closeToTray && tray.isAvailable()) {
                 e.consume();
                 stage.hide();
             } else {
@@ -205,67 +198,22 @@ public final class App extends Application {
     private void launchMainWithTransition(Stage stage, ThemePickerView picker) {
         initMainWindow(stage);
 
->>>>>>> Stashed changes
         StackPane container = new StackPane(picker.getRoot());
-        Scene scene = new Scene(container, 860, 540);
+        Scene scene = new Scene(container, 900, 720);
         stage.setScene(scene);
 
         ThemeManager.apply(scene, settings.theme);
 
-<<<<<<< Updated upstream
-        stage.setOnCloseRequest(e -> {
-            if (tray.isAvailable()) {
-                e.consume();
-                stage.hide();
-            } else {
-                shutdown();
-            }
-        });
-
-=======
->>>>>>> Stashed changes
         ThemeTransition.slideToMain(container, picker.getRoot(), view.getRoot(), null);
     }
 
     private void launchMain(Stage stage) {
-<<<<<<< Updated upstream
-        view = new MainView(service, settings, this::onSettingsChanged, store::save);
-
-        tray = new TrayManager(
-                this::toggleMainWindow,
-                this::shutdown,
-                view::rows,
-                row -> view.applyLayer(row, 0));
-        tray.start();
-
-        watcher = new WindowWatcher(service, () -> settings.rules, () -> Platform.runLater(() -> {
-            view.syncLayers();
-            tray.refreshPinned(view.rows());
-        }));
-        watcher.start();
-
-        if (settings.overlayEnabled || settings.layerHotkeysEnabled) {
-            startHooks();
-        }
-=======
         initMainWindow(stage);
->>>>>>> Stashed changes
 
         Scene scene = new Scene(view.getRoot(), 860, 540);
         ThemeManager.apply(scene, settings.theme);
 
         stage.setScene(scene);
-<<<<<<< Updated upstream
-        stage.setOnCloseRequest(e -> {
-            if (tray.isAvailable()) {
-                e.consume();
-                stage.hide();
-            } else {
-                shutdown();
-            }
-        });
-=======
->>>>>>> Stashed changes
         stage.show();
     }
 
@@ -282,11 +230,7 @@ public final class App extends Application {
             }
             hooksActive = hotkeys.isRunning() || dragListenersAdded;
         } catch (Exception e) {
-<<<<<<< Updated upstream
-            System.err.println("Хуки ввода недоступны: " + e.getMessage());
-=======
-            LOG.log(Level.WARNING, "Хуки ввода недоступны: {0}", e.getMessage());
->>>>>>> Stashed changes
+            LOG.log(Level.WARNING, I18nManager.getString("app.inputHooksUnavailable") + ": {0}", e.getMessage());
         }
     }
 
@@ -328,25 +272,42 @@ public final class App extends Application {
         }
     }
 
-    private void toggleMainWindow() {
-<<<<<<< Updated upstream
-        if (stage.isShowing()) {
-            stage.hide();
-        } else {
+    private void reloadMainUi() {
+        boolean wasShowing = stage.isShowing();
+        if (watcher != null) {
+            watcher.stop();
+        }
+
+        if (view != null) {
+            view.stopAutoRefresh();
+        }
+        if (tray != null) {
+            tray.stop();
+        }
+        stopHooks();
+        var language = "auto".equals(settings.language)
+                ? LanguageOption.forSystemLocale(java.util.Locale.getDefault())
+                : LanguageOption.byId(settings.language);
+        I18nManager.initialize(language.locale());
+        initMainWindow(stage);
+        Scene scene = new Scene(view.getRoot(), 860, 540);
+        ThemeManager.apply(scene, settings.theme);
+        stage.setTitle(I18nManager.getString("app.title"));
+        stage.setScene(scene);
+        if (wasShowing) {
             stage.show();
-            stage.toFront();
         }
     }
 
-    private void shutdown() {
-        if (settings.resetLayersOnExit && view != null) {
-            for (com.blockes.wat.ui.WindowRow row : view.rows()) {
-                if (row.getLayer() > 0) {
-                    try {
-                        service.setLayer(row.info(), 0);
-                    } catch (Exception ignored) {
-                        // окно уже закрыто — нечего снимать
-=======
+    private void applyRestoredSettings(Settings restored) {
+        if (view != null) {
+            view.cancelPendingSettingsSave();
+        }
+        settings.copyFrom(restored);
+        reloadMainUi();
+    }
+
+    private void toggleMainWindow() {
         Platform.runLater(() -> {
             if (stage.isShowing()) {
                 stage.hide();
@@ -359,12 +320,14 @@ public final class App extends Application {
 
     private void shutdown() {
         if (view != null) {
+            view.flushPendingSettingsSave();
+        }
+        if (settings.resetLayersOnExit && view != null) {
             for (com.blockes.wat.ui.WindowRow row : view.rows()) {
                 if (row.getLayer() > 0) {
                     try {
                         service.setLayer(row.info(), Layers.NORMAL);
                     } catch (Exception ignored) {
->>>>>>> Stashed changes
                     }
                 }
             }
@@ -372,9 +335,22 @@ public final class App extends Application {
         if (watcher != null) {
             watcher.stop();
         }
+        if (view != null) {
+            view.stopAutoRefresh();
+        }
         stopHooks();
+        if (dragDetector != null) {
+            dragDetector.stop();
+        }
         if (tray != null) {
             tray.stop();
+        }
+        if (service instanceof AutoCloseable closeable) {
+            try {
+                closeable.close();
+            } catch (Exception e) {
+                LOG.log(Level.WARNING, I18nManager.getString("app.platformCleanupFailed"), e);
+            }
         }
         store.save(settings);
         if (instanceLock != null) {

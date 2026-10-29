@@ -23,10 +23,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-<<<<<<< Updated upstream
-=======
 import java.util.Objects;
->>>>>>> Stashed changes
 
 /** Настройки приложения (сериализуются в JSON). */
 public final class Settings {
@@ -47,16 +44,17 @@ public final class Settings {
     public int hotkeyDefaultsVersion;
 
     public String theme = "dark";
+    public String language = "auto";
+    public boolean closeToTray = true;
+    public boolean launchAtStartup;
+    public int uiScalePercent = 100;
 
     /** Сторона боковой навигации: "left" или "right". */
     public String sidebarSide = "left";
 
-<<<<<<< Updated upstream
     public boolean resetLayersOnExit = false;
-=======
     public long autoRefreshIntervalMs = 5000;
     public long enforceIntervalMs = 250;
->>>>>>> Stashed changes
 
     public List<WindowRule> rules = new ArrayList<>();
 
@@ -70,6 +68,28 @@ public final class Settings {
         }
     }
 
+    public void copyFrom(Settings source) {
+        Objects.requireNonNull(source);
+        overlayEnabled = source.overlayEnabled;
+        overlayHotkey = source.overlayHotkey;
+        overlayMaxDigits = source.overlayMaxDigits;
+        layerHotkeysEnabled = source.layerHotkeysEnabled;
+        layerHotkeys = new LinkedHashMap<>(source.layerHotkeys);
+        hotkeyDefaultsVersion = source.hotkeyDefaultsVersion;
+        theme = source.theme;
+        language = source.language;
+        closeToTray = source.closeToTray;
+        launchAtStartup = source.launchAtStartup;
+        uiScalePercent = source.uiScalePercent;
+        sidebarSide = source.sidebarSide;
+        resetLayersOnExit = source.resetLayersOnExit;
+        autoRefreshIntervalMs = source.autoRefreshIntervalMs;
+        enforceIntervalMs = source.enforceIntervalMs;
+        rules = source.rules.stream()
+                .map(rule -> new WindowRule(rule.process, rule.title, rule.layer, rule.enabled))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+    }
+
     /** Текущие дефолты: Ctrl+Shift+слой (не конфликтуют с системой). */
     public static String defaultCombo(int layer) {
         return "CTRL+SHIFT+" + layer;
@@ -80,14 +100,6 @@ public final class Settings {
         return "W+" + layer;
     }
 
-<<<<<<< Updated upstream
-    /** Правило авто-закрепления окна по процессу/заголовку. */
-    public static final class WindowRule {
-        public String process = "";
-        public String title = "";
-        public int layer = 1;
-        public boolean enabled = true;
-=======
     public void validate() {
         if (overlayMaxDigits <= 0 || overlayMaxDigits > 10) {
             overlayMaxDigits = 6;
@@ -98,11 +110,19 @@ public final class Settings {
         if (enforceIntervalMs < 50) {
             enforceIntervalMs = 250;
         }
-        if (!"light".equalsIgnoreCase(theme) && !"dark".equalsIgnoreCase(theme)) {
+        if (com.blockes.wat.ui.Theme.fromId(theme).isEmpty()) {
             theme = "dark";
         }
         if (!"left".equalsIgnoreCase(sidebarSide) && !"right".equalsIgnoreCase(sidebarSide)) {
             sidebarSide = "left";
+        }
+        if (language == null || (!"auto".equals(language)
+                && com.blockes.wat.i18n.LanguageOption.all().stream()
+                .noneMatch(option -> option.id().equals(language)))) {
+            language = "auto";
+        }
+        if (uiScalePercent < 80 || uiScalePercent > 160) {
+            uiScalePercent = 100;
         }
     }
 
@@ -123,7 +143,6 @@ public final class Settings {
             this.layer = layer;
             this.enabled = enabled;
         }
->>>>>>> Stashed changes
 
         public boolean matches(String processName, String windowTitle) {
             if (!enabled) {
@@ -139,8 +158,6 @@ public final class Settings {
             }
             return !process.isBlank() || !title.isBlank();
         }
-<<<<<<< Updated upstream
-=======
 
         @Override
         public boolean equals(Object o) {
@@ -160,6 +177,5 @@ public final class Settings {
             return "WindowRule{process='" + process + "', title='" + title
                     + "', layer=" + layer + ", enabled=" + enabled + '}';
         }
->>>>>>> Stashed changes
     }
 }

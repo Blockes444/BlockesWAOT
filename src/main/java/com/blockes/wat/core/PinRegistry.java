@@ -19,24 +19,14 @@
 
 package com.blockes.wat.core;
 
-<<<<<<< Updated upstream
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-=======
-import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
->>>>>>> Stashed changes
 
 /** Хранилище закреплённых окон: handle → слой. Потокобезопасно. */
 public final class PinRegistry {
 
     private final Map<Long, Integer> layers = new ConcurrentHashMap<>();
-<<<<<<< Updated upstream
-=======
-    private final Map<Long, Integer> unmodifiableView = Collections.unmodifiableMap(layers);
->>>>>>> Stashed changes
 
     public void set(long handle, int layer) {
         if (layer <= Layers.NORMAL) {
@@ -59,15 +49,11 @@ public final class PinRegistry {
     }
 
     public Map<Long, Integer> snapshot() {
-<<<<<<< Updated upstream
         return Map.copyOf(layers);
-=======
-        return unmodifiableView;
     }
 
     public void forEach(BiConsumer<Long, Integer> action) {
         layers.forEach(action);
->>>>>>> Stashed changes
     }
 
     public void clear() {

@@ -20,6 +20,7 @@
 package com.blockes.wat.i18n;
 
 import java.util.Locale;
+import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 /**
@@ -28,28 +29,34 @@ import java.util.ResourceBundle;
  */
 public final class I18nManager {
 
-    private static final String BUNDLE_NAME = "messages.message_english";
-    private static ResourceBundle bundle;
+    private static final String BUNDLE_NAME = "messages";
+    private static Locale currentLocale = Locale.ROOT;
+    private static ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE_NAME, Locale.ROOT);
 
     private I18nManager() {
     }
 
     public static void initialize(Locale locale) {
+        if (locale == null) {
+            throw new IllegalArgumentException("Locale cannot be null");
+        }
+        currentLocale = locale;
         bundle = ResourceBundle.getBundle(BUNDLE_NAME, locale);
     }
 
     public static String getString(String key) {
-        if (bundle == null) {
-            initialize(Locale.ENGLISH);
-        }
         try {
             return bundle.getString(key);
-        } catch (Exception e) {
+        } catch (MissingResourceException e) {
             return "[" + key + "]";
         }
     }
 
     public static Locale getCurrentLocale() {
-        return bundle.getLocale();
+        return currentLocale;
+    }
+
+    public static String format(String key, Object... arguments) {
+        return String.format(currentLocale, getString(key), arguments);
     }
 }

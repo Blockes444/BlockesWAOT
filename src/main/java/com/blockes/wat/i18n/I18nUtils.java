@@ -20,41 +20,28 @@
 package com.blockes.wat.i18n;
 
 import java.util.Locale;
-import java.util.ResourceBundle;
 
 /**
  * Utility class for internationalization support.
  */
 public final class I18nUtils {
 
-    private static final String BUNDLE_NAME = "messages.message_english";
-    private static ResourceBundle bundle = ResourceBundle.getBundle(BUNDLE_NAME, Locale.ENGLISH);
-
     private I18nUtils() {
     }
 
     public static void setLocale(Locale locale) {
-        bundle = ResourceBundle.getBundle(BUNDLE_NAME, locale);
+        I18nManager.initialize(locale);
     }
 
     public static String get(String key) {
-        try {
-            return bundle.getString(key);
-        } catch (Exception e) {
-            return "[" + key + "]";
-        }
+        return I18nManager.getString(key);
     }
 
     public static String get(String key, Object... params) {
-        try {
-            String pattern = bundle.getString(key);
-            return String.format(pattern, params);
-        } catch (Exception e) {
-            return "[" + key + "]";
-        }
+        return I18nManager.format(key, params);
     }
 
     public static Locale getCurrentLocale() {
-        return bundle.getLocale();
+        return I18nManager.getCurrentLocale();
     }
 }

@@ -28,20 +28,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-<<<<<<< Updated upstream
-=======
 import java.util.logging.Level;
 import java.util.logging.Logger;
->>>>>>> Stashed changes
 
 /** Раз в 2 секунды ищет окна, подходящие под правила, и применяет их слои. */
 public final class WindowWatcher {
 
-<<<<<<< Updated upstream
-=======
     private static final Logger LOG = Logger.getLogger(WindowWatcher.class.getName());
 
->>>>>>> Stashed changes
     private final WindowService service;
     private final Supplier<List<Settings.WindowRule>> rulesSupplier;
     private final Runnable onTick;
@@ -93,11 +87,7 @@ public final class WindowWatcher {
                 }
             }
         } catch (Exception e) {
-<<<<<<< Updated upstream
-            System.err.println("Watcher: " + e.getMessage());
-=======
             LOG.log(Level.WARNING, "Watcher: {0}", e.getMessage());
->>>>>>> Stashed changes
         } finally {
             try {
                 service.enforceLayers();

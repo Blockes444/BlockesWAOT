@@ -65,14 +65,11 @@ public interface WindowService {
         return false;
     }
 
-<<<<<<< Updated upstream
-=======
     /** Реестр закреплённых окон. */
     default PinRegistry getRegistry() {
         return new PinRegistry();
     }
 
->>>>>>> Stashed changes
     /** Человекочитаемое имя платформы, например "Windows" или "Linux X11". */
     String platformName();
 }

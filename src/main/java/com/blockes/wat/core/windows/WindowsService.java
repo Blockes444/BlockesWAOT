@@ -95,10 +95,6 @@ public final class WindowsService implements WindowService {
         long now = System.currentTimeMillis();
         Snapshot s = cache;
         if (s == null || now - s.at > SNAPSHOT_TTL_MS) {
-<<<<<<< Updated upstream
-            s = new Snapshot(now, listWindows());
-            cache = s;
-=======
             synchronized (this) {
                 s = cache;
                 if (s == null || now - s.at > SNAPSHOT_TTL_MS) {
@@ -106,7 +102,6 @@ public final class WindowsService implements WindowService {
                     cache = s;
                 }
             }
->>>>>>> Stashed changes
         }
         return s.windows;
     }
@@ -365,23 +360,6 @@ public final class WindowsService implements WindowService {
 
     /** Ставит окно в topmost-ленту ниже окна с ближайшим меньшим слоем. */
     private void applyTopmost(HWND hwnd, long handle, int layer) {
-<<<<<<< Updated upstream
-        HWND insertAfter = HWND_TOPMOST;
-        long bestBelowLayer = -1;
-        for (Map.Entry<Long, Integer> e : registry.snapshot().entrySet()) {
-            if (e.getKey() == handle) {
-                continue;
-            }
-            if (e.getValue() <= Layers.NORMAL || e.getValue() >= layer || e.getValue() <= bestBelowLayer) {
-                continue;
-            }
-            if (User32Ex.INSTANCE.IsWindow(new HWND(new Pointer(e.getKey())))) {
-                insertAfter = new HWND(new Pointer(e.getKey()));
-                bestBelowLayer = e.getValue();
-            }
-        }
-        User32Ex.INSTANCE.SetWindowPos(hwnd, insertAfter, 0, 0, 0, 0,
-=======
         HWND[] insertAfter = {HWND_TOPMOST};
         long[] bestBelowLayer = {-1};
         registry.forEach((h, l) -> {
@@ -397,7 +375,6 @@ public final class WindowsService implements WindowService {
             }
         });
         User32Ex.INSTANCE.SetWindowPos(hwnd, insertAfter[0], 0, 0, 0, 0,
->>>>>>> Stashed changes
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
@@ -416,14 +393,11 @@ public final class WindowsService implements WindowService {
         return registered;
     }
 
-<<<<<<< Updated upstream
-=======
     @Override
     public PinRegistry getRegistry() {
         return registry;
     }
 
->>>>>>> Stashed changes
     private HWND toHwnd(WindowInfo window) {
         if (window == null) {
             return null;

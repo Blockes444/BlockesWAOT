@@ -57,6 +57,15 @@ class SettingsValidationTest {
     }
 
     @Test
+    void newPreferencesDefaultToSafeValues() {
+        Settings settings = new Settings();
+        assertEquals("auto", settings.language);
+        assertEquals(100, settings.uiScalePercent);
+        assertTrue(settings.closeToTray);
+        assertFalse(settings.launchAtStartup);
+    }
+
+    @Test
     void defaultLayerHotkeysEnabledIsTrue() {
         Settings settings = new Settings();
         assertTrue(settings.layerHotkeysEnabled);
@@ -152,6 +161,16 @@ class SettingsValidationTest {
         settings.sidebarSide = "right";
         settings.validate();
         assertEquals("right", settings.sidebarSide);
+    }
+
+    @Test
+    void validateResetsInvalidLanguageAndUiScale() {
+        Settings settings = new Settings();
+        settings.language = "xx-XX";
+        settings.uiScalePercent = 200;
+        settings.validate();
+        assertEquals("auto", settings.language);
+        assertEquals(100, settings.uiScalePercent);
     }
 
     @Test

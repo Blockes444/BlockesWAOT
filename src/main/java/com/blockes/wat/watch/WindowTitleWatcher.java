@@ -25,15 +25,6 @@ import com.blockes.wat.core.WindowService;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
-<<<<<<< Updated upstream
-
-public final class WindowTitleWatcher {
-
-    private final WindowService service;
-    private final Consumer<WindowTitleChange> onChange;
-    private final Map<Integer, String> previousTitles = new HashMap<>();
-    private boolean running;
-=======
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -45,7 +36,6 @@ public final class WindowTitleWatcher {
     private final Consumer<WindowTitleChange> onChange;
     private final Map<Long, String> previousTitles = new HashMap<>();
     private volatile boolean running;
->>>>>>> Stashed changes
 
     public WindowTitleWatcher(WindowService service, Consumer<WindowTitleChange> onChange) {
         this.service = service;
@@ -65,11 +55,7 @@ public final class WindowTitleWatcher {
                     Thread.currentThread().interrupt();
                     break;
                 } catch (Exception e) {
-<<<<<<< Updated upstream
-                    System.err.println("WindowTitleWatcher: " + e.getMessage());
-=======
                     LOG.log(Level.WARNING, "WindowTitleWatcher: {0}", e.getMessage());
->>>>>>> Stashed changes
                 }
             }
         }, "blockeswat-title-watcher").start();
@@ -82,24 +68,12 @@ public final class WindowTitleWatcher {
     private void checkWindowTitles() {
         for (WindowInfo window : service.listWindows()) {
             String currentTitle = window.getTitle();
-<<<<<<< Updated upstream
-            Integer pid = window.getPid();
-            
-            if (pid != null) {
-                String previousTitle = previousTitles.get(pid);
-                if (previousTitle != null && !previousTitle.equals(currentTitle)) {
-                    onChange.accept(new WindowTitleChange(window, previousTitle, currentTitle));
-                }
-                previousTitles.put(pid, currentTitle);
-            }
-=======
             long handle = window.getHandle();
             String previousTitle = previousTitles.get(handle);
             if (previousTitle != null && !previousTitle.equals(currentTitle)) {
                 onChange.accept(new WindowTitleChange(window, previousTitle, currentTitle));
             }
             previousTitles.put(handle, currentTitle);
->>>>>>> Stashed changes
         }
     }
 

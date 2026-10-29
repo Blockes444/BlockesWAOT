@@ -23,11 +23,8 @@ import com.blockes.wat.core.WindowInfo;
 import com.blockes.wat.core.WindowService;
 import com.blockes.wat.hotkeys.HotkeyManager;
 import com.blockes.wat.settings.Settings;
-<<<<<<< Updated upstream
-=======
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
->>>>>>> Stashed changes
 import javafx.application.Platform;
 import org.jnativehook.keyboard.NativeKeyEvent;
 import org.jnativehook.keyboard.NativeKeyListener;
@@ -40,10 +37,11 @@ public final class DragDetector implements NativeMouseListener, NativeKeyListene
     private final WindowService service;
     private final LayerOverlay overlay;
     private final Settings settings;
-<<<<<<< Updated upstream
-=======
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
->>>>>>> Stashed changes
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "blockeswat-overlay");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private volatile boolean lmbDown;
     private volatile int pressX;
@@ -86,19 +84,12 @@ public final class DragDetector implements NativeMouseListener, NativeKeyListene
         }
         if (settings.overlayEnabled && lmbDown
                 && e.getKeyCode() == HotkeyManager.parseSingleKey(settings.overlayHotkey)) {
-<<<<<<< Updated upstream
-            WindowInfo window = service.getWindowAt(pressX, pressY);
-            if (window != null) {
-                Platform.runLater(() -> overlay.show(window));
-            }
-=======
             executor.execute(() -> {
                 WindowInfo window = service.getWindowAt(pressX, pressY);
                 if (window != null) {
                     Platform.runLater(() -> overlay.show(window));
                 }
             });
->>>>>>> Stashed changes
         }
     }
 
@@ -108,5 +99,9 @@ public final class DragDetector implements NativeMouseListener, NativeKeyListene
 
     @Override
     public void nativeKeyTyped(NativeKeyEvent e) {
+    }
+
+    public void stop() {
+        executor.shutdownNow();
     }
 }

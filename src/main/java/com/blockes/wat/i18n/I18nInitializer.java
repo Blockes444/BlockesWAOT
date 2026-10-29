@@ -34,6 +34,7 @@ public final class I18nInitializer {
             throw new IllegalArgumentException("Locale cannot be null");
         }
         I18nConfig.setLocale(locale);
+        I18nManager.initialize(locale);
     }
 
     public static void initializeEnglish() {

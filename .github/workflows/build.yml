@@ -1,35 +1,35 @@
 # Copyright (C) 2026 MrBlockes444
 #
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <https://gnu.org>.
-#
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-name: build
+name: Build and release
 
 on:
   push:
-    branches: [master, main]
-    tags: ['v*']
+    branches: [main, master]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            build_dir: Linux
+          - os: windows-latest
+            platform: windows-x86_64
+            build_dir: Windows
+          - os: macos-latest
+            platform: macos
+            build_dir: macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -38,63 +38,60 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
 
-      - name: Build (jar + jpackage app-image)
+      - name: Build, test, and create native app-image
         run: mvn -B package
 
-      - name: Smoke test (unit tests already ran in package)
-        run: ls -la target/blockeswat.jar
-
-      - name: Upload jar
-        uses: actions/upload-artifact@v4
-        with:
-          name: BlockesWAT-jar-${{ matrix.os }}
-          path: target/blockeswat.jar
-          if-no-files-found: error
-
-      - name: Zip app-image (portable, python stdlib)
-        shell: python
+      - name: Archive app-image
+        shell: bash
         run: |
-          import pathlib, shutil
-          builds = pathlib.Path("builds")
-          out = pathlib.Path("dist-zip")
-          out.mkdir(exist_ok=True)
-          made = False
-          for child in sorted(builds.iterdir()) if builds.is_dir() else []:
-              name = "BlockesWAT-%s-%s.zip" % (child.name, "${{ matrix.os }}")
-              target = out / name
-              if target.exists():
-                  target.unlink()
-              shutil.make_archive(str(target.with_suffix("")), "zip", root_dir=builds, base_dir=child.name)
-              made = True
-              print("packed", target)
-          if not made:
-              print("no app-image under builds/ — skipping")
+          python - "${{ matrix.build_dir }}" "${{ matrix.platform }}" <<'PY'
+          import pathlib
+          import shutil
+          import sys
 
-      - name: Upload app-image zip
+          build_dir, platform = sys.argv[1:]
+          app_image = pathlib.Path("builds") / build_dir / "BlockesWAT"
+          if build_dir == "macOS":
+              app_image = app_image.with_suffix(".app")
+          if not app_image.is_dir():
+              raise SystemExit(f"Expected jpackage app-image at {app_image}")
+
+          output = pathlib.Path("dist")
+          output.mkdir(exist_ok=True)
+          archive = output / f"BlockesWAT-{platform}"
+          shutil.make_archive(str(archive), "zip", app_image.parent, app_image.name)
+          print(f"Created {archive}.zip")
+          PY
+
+      - name: Copy executable JAR
+        shell: bash
+        run: cp target/blockeswat.jar "dist/BlockesWAT-${{ matrix.platform }}.jar"
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: BlockesWAT-${{ matrix.os }}
-          path: |
-            builds/**
-            dist-zip/**
-          if-no-files-found: warn
+          name: BlockesWAT-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' && github.event.action == 'published'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
-      - name: Create GitHub Release
+
+      - name: Attach builds to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/**/blockeswat.jar
             dist/**/*.zip
+            dist/**/*.jar
           generate_release_notes: true
