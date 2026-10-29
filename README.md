@@ -21,7 +21,7 @@
 [English](README.en.md) | Русский
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Java 17](https://img.shields.io/badge/Java-17-blue)
+![Runtime](https://img.shields.io/badge/release-runtime%20included-green)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21%20(Linux%2FmacOS)%20%7C%2017%20(Windows)-green)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
@@ -29,6 +29,8 @@
 JavaFX-интерфейс, глобальные хоткеи, оверлей быстрого ввода слоя, авто-правила, трей, тёмная/светлая темы с анимациями.
 Windows-сборка рассчитана на Windows 10 и 11 x64; для совместимости со старыми выпусками
 Windows она использует JavaFX 17. Пакеты x86 и нативный ARM64 пока не выпускаются.
+Windows-установщик и ZIP с портативной версией включают runtime: установленная Java не нужна.
+ZIP для Linux также содержит готовый app-image со встроенным runtime.
 
 > SPDX-License-Identifier: `GPL-3.0-only`. Полный текст — в файле [LICENSE](LICENSE).
 
@@ -62,7 +64,7 @@ Windows она использует JavaFX 17. Пакеты x86 и нативн�
 # только jar (без jpackage) + тесты
 mvn -B package -DskipJpackage=true
 
-# полный билд: jar + app-image
+# полный билд: jar + app-image; на Windows также создаётся EXE-установщик
 mvn -B package
 
 # запуск из jar

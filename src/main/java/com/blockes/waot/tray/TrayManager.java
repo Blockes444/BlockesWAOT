@@ -26,17 +26,17 @@ import com.blockes.waot.i18n.I18nManager;
 import javafx.application.Platform;
 
 import javax.swing.SwingUtilities;
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.MenuItem;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.PopupMenu;
 import java.awt.RenderingHints;
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -45,6 +45,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.imageio.ImageIO;
 
 /**
  * System tray manager for BlockesWAOT.
@@ -66,14 +67,6 @@ public final class TrayManager {
     // -- Truncation -----------------------------------------------------------
     private static final int MAX_TITLE_LEN = 38;
 
-    // -- Icon palette ---------------------------------------------------------
-    private static final Color CLR_BG_TOP   = new Color(0x2563EB);
-    private static final Color CLR_BG_BOT   = new Color(0x1D4ED8);
-    private static final Color CLR_SHADOW   = new Color(0, 0, 0, 55);
-    private static final Color CLR_FG       = Color.WHITE;
-    private static final Color CLR_BADGE_BG = new Color(0xEF4444);
-    private static final Color CLR_BADGE_FG = Color.WHITE;
-
     // -- State ----------------------------------------------------------------
     private final Callbacks callbacks;
     private final PinRegistry registry;
@@ -82,6 +75,7 @@ public final class TrayManager {
     private TrayIcon icon;
     private boolean available;
     private boolean firstPinShown;
+    private long lastToggleNanos;
     private final Map<Long, Integer> lastSnapshot = new ConcurrentHashMap<>();
 
     // =========================================================================
@@ -116,7 +110,14 @@ public final class TrayManager {
                 java.awt.Toolkit.getDefaultToolkit();
                 icon = new TrayIcon(renderIcon(32), APP_NAME);
                 icon.setImageAutoSize(true);
-                icon.addActionListener(e -> Platform.runLater(callbacks::toggleMainWindow));
+                icon.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent event) {
+                        if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 1) {
+                            requestToggleMainWindow();
+                        }
+                    }
+                });
                 SystemTray.getSystemTray().add(icon);
                 available = true;
                 refreshPinned();
@@ -126,6 +127,15 @@ public final class TrayManager {
                 LOG.log(Level.WARNING, I18nManager.getString("tray.unavailable"), e);
             }
         });
+    }
+
+    private void requestToggleMainWindow() {
+        long now = System.nanoTime();
+        if (lastToggleNanos != 0 && now - lastToggleNanos < 350_000_000L) {
+            return;
+        }
+        lastToggleNanos = now;
+        Platform.runLater(callbacks::toggleMainWindow);
     }
 
     public void stop() {
@@ -286,57 +296,29 @@ public final class TrayManager {
     /**
      * Renders a tray icon at the given pixel size.
      *
-     * <p>Design: dark-blue rounded rectangle with a subtle drop-shadow,
-     * white bold "W" centered, small red indicator dot in the bottom-right
-     * corner (visible at 24px and above).
+    * <p>Design: a dark rounded tile with two overlapping window outlines and
+    * a bright title bar, matching the app's window-layering purpose.
      */
     private static BufferedImage renderIcon(int size) {
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,     RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING,        RenderingHints.VALUE_RENDER_QUALITY);
-        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL,   RenderingHints.VALUE_STROKE_PURE);
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-
-        int pad = Math.max(1, size / 16);
-        int arc = Math.max(3, size * 28 / 100);
-        int bw  = size - pad * 2;
-        int bh  = size - pad * 2;
-
-        // Drop shadow (1px down)
-        g.setColor(CLR_SHADOW);
-        g.fillRoundRect(pad + 1, pad + 2, bw, bh, arc, arc);
-
-        // Background gradient
-        g.setPaint(new GradientPaint(pad, pad, CLR_BG_TOP, pad, pad + bh, CLR_BG_BOT));
-        g.fillRoundRect(pad, pad, bw, bh, arc, arc);
-
-        // "W" letter
-        int fontSize = Math.max(7, size * 52 / 100);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
-        g.setColor(CLR_FG);
-        FontMetrics fm = g.getFontMetrics();
-        String text = "W";
-        int tx = (size - fm.stringWidth(text)) / 2;
-        int ty = (size - fm.getHeight()) / 2 + fm.getAscent();
-        g.drawString(text, tx, ty);
-
-        // Red indicator dot (bottom-right, only at 24px+)
-        if (size >= 24) {
-            int r    = Math.max(3, size / 6);
-            int cx   = size - pad - r;
-            int cy   = size - pad - r;
-            g.setColor(CLR_BADGE_BG);
-            g.fillOval(cx - r, cy - r, r * 2, r * 2);
-            // White center dot
-            int dot = Math.max(1, r / 2);
-            g.setColor(CLR_BADGE_FG);
-            g.fillOval(cx - dot, cy - dot, dot * 2, dot * 2);
+        try (InputStream input = TrayManager.class.getResourceAsStream("/logo.png")) {
+            if (input == null) {
+                throw new IllegalStateException("Missing tray logo resource: /logo.png");
+            }
+            BufferedImage source = ImageIO.read(input);
+            if (source == null) {
+                throw new IllegalStateException("Invalid tray logo resource: /logo.png");
+            }
+            BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics = image.createGraphics();
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            graphics.drawImage(source, 0, 0, size, size, null);
+            graphics.dispose();
+            return image;
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load tray logo", e);
         }
-
-        g.dispose();
-        return img;
     }
 
     // =========================================================================

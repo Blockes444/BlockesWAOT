@@ -59,16 +59,24 @@ public final class ThemePickerView {
     private Timeline drift;
     private Timeline hoverTween;
     private final VBox container;
+    private final Label progress;
     private final Label title;
     private final Label subtitle;
     private final Label languageLabel;
+    private final Label selectionSummary;
     private final HBox languageRow;
-    private final FlowPane cards = new FlowPane(16, 12);
+    private final FlowPane cards = new FlowPane(12, 10);
     private final ComboBox<LanguageOption> languageBox = new ComboBox<>();
+    private final Button backButton = new Button();
+    private final Button nextButton = new Button();
+    private final Button finishButton = new Button();
+    private final HBox navigation = new HBox(10, backButton, nextButton, finishButton);
     private final Consumer<SetupSelection> onChosen;
     private LanguageOption selectedLanguage;
+    private Theme selectedTheme = Theme.DARK;
     private boolean updatingLanguage;
     private boolean chosen;
+    private int step = 1;
     private final Stop[] cachedStops = new Stop[3];
 
     public record SetupSelection(Theme theme, LanguageOption language) {
@@ -77,11 +85,14 @@ public final class ThemePickerView {
     public ThemePickerView(LanguageOption initialLanguage, Consumer<SetupSelection> onChosen) {
         this.selectedLanguage = initialLanguage;
         this.onChosen = onChosen;
-        root.setPrefSize(900, 720);
+        root.setPrefSize(900, 620);
         root.setStyle("-fx-background-color: black;");
         updateBackground(0.5);
 
         balance.addListener((obs, old, value) -> updateBackground(value.doubleValue()));
+
+        progress = new Label();
+        progress.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #6d6690;");
 
         title = new Label(t("themePicker.title"));
         title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #3b2a6d;");
@@ -106,13 +117,19 @@ public final class ThemePickerView {
         languageBox.setPrefWidth(300);
         languageRow = new HBox(8, languageLabel, languageBox);
         languageRow.setAlignment(Pos.CENTER);
+        selectionSummary = new Label();
+        selectionSummary.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #3b2a6d;");
         cards.setAlignment(Pos.CENTER);
-        cards.setPrefWrapLength(730);
+        cards.setPrefWrapLength(740);
+        navigation.setAlignment(Pos.CENTER_RIGHT);
+        backButton.setOnAction(e -> setStep(1));
+        nextButton.setOnAction(e -> setStep(2));
+        finishButton.setOnAction(e -> finish());
 
-        container = new VBox(12, title, subtitle, languageRow, cards);
+        container = new VBox(10, progress, title, subtitle, languageRow, cards, selectionSummary, navigation);
         container.setAlignment(Pos.CENTER);
-        container.setPadding(new Insets(32));
-        container.setMaxWidth(800);
+        container.setPadding(new Insets(24, 28, 24, 28));
+        container.setMaxWidth(840);
 
         container.setStyle("-fx-background-color: white;"
                 + "-fx-background-radius: 16;"
@@ -154,9 +171,12 @@ public final class ThemePickerView {
     }
 
     private void refreshLocalizedContent() {
-        title.setText(t("themePicker.title"));
+        title.setText(t(step == 1 ? "themePicker.languageStep" : "themePicker.themeStep"));
         subtitle.setText(t("themePicker.subtitle"));
         languageLabel.setText(t("themePicker.language"));
+        backButton.setText(t("themePicker.back"));
+        nextButton.setText(t("themePicker.next"));
+        finishButton.setText(t("themePicker.finish"));
         String selectedId = selectedLanguage.id();
         List<LanguageOption> options = new ArrayList<>();
         options.add(new LanguageOption("auto", t("language.auto"),
@@ -165,29 +185,33 @@ public final class ThemePickerView {
 
         updatingLanguage = true;
         languageBox.getItems().setAll(options);
-        languageBox.setValue(options.stream()
+        selectedLanguage = options.stream()
                 .filter(option -> option.id().equals(selectedId))
-                .findFirst().orElse(options.get(0)));
+            .findFirst().orElse(options.get(0));
+        languageBox.setValue(selectedLanguage);
         updatingLanguage = false;
 
-        cards.getChildren().setAll(
-                Theme.all().stream()
-                        .map(theme -> previewCard(theme, () -> choose(theme)))
-                        .toList());
+        updateCards();
+        updateStepView();
     }
 
-    private VBox previewCard(Theme theme, Runnable onPick) {
+    private void updateCards() {
+        cards.getChildren().setAll(Theme.all().stream().map(this::previewCard).toList());
+    }
+
+    private VBox previewCard(Theme theme) {
         String bg = cssColor(theme.previewBg());
         String fg = cssColor(theme.previewFg());
         String accent = cssColor(theme.previewAccent());
+        boolean selected = theme == selectedTheme;
         VBox mock = new VBox(6);
         mock.setPadding(new Insets(12));
-        mock.setPrefWidth(210);
+        mock.setPrefWidth(164);
         mock.setStyle("-fx-background-color: " + bg + ";"
                 + "-fx-background-radius: 12;"
                 + "-fx-border-color: " + accent + ";"
                 + "-fx-border-radius: 12;"
-                + "-fx-border-width: 2;"
+                + "-fx-border-width: " + (selected ? 3 : 1) + ";"
                 + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 12, 0.3, 0, 3);");
         Label row1 = new Label(t("themePicker.pinnedPreview"));
         Label row2 = new Label(t("themePicker.normalPreview"));
@@ -199,13 +223,14 @@ public final class ThemePickerView {
 
         Button pick = new Button(t("themePicker.choose", theme.displayName()));
         pick.setMaxWidth(Double.MAX_VALUE);
-        pick.setOnAction(e -> onPick.run());
+        pick.setOnAction(e -> selectTheme(theme));
         pick.setStyle("-fx-background-color: linear-gradient(to bottom, " + accent + ", " + accent + ");"
                 + "-fx-text-fill: " + bg + "; -fx-font-weight: bold; -fx-font-size: 14px;"
                 + "-fx-background-radius: 10; -fx-padding: 9 14 9 14; -fx-cursor: hand;"
                 + "-fx-effect: dropshadow(gaussian, " + accent + ", 10, 0.35, 0, 2);");
 
-        VBox card = new VBox(10, mock, pick);
+        VBox card = new VBox(8, mock, pick);
+        card.setPrefWidth(176);
         card.setAlignment(Pos.CENTER);
 
         // Hover pulse on the mock window.
@@ -234,7 +259,38 @@ public final class ThemePickerView {
         return root;
     }
 
-    private void choose(Theme theme) {
+    private void selectTheme(Theme theme) {
+        selectedTheme = theme;
+        updateCards();
+        updateStepView();
+    }
+
+    private void setStep(int nextStep) {
+        step = nextStep;
+        updateStepView();
+    }
+
+    private void updateStepView() {
+        progress.setText(step + "/2");
+        boolean languageStep = step == 1;
+        title.setText(t(languageStep ? "themePicker.languageStep" : "themePicker.themeStep"));
+        languageRow.setVisible(languageStep);
+        languageRow.setManaged(languageStep);
+        cards.setVisible(!languageStep);
+        cards.setManaged(!languageStep);
+        selectionSummary.setVisible(!languageStep);
+        selectionSummary.setManaged(!languageStep);
+        backButton.setVisible(!languageStep);
+        backButton.setManaged(!languageStep);
+        nextButton.setVisible(languageStep);
+        nextButton.setManaged(languageStep);
+        finishButton.setVisible(!languageStep);
+        finishButton.setManaged(!languageStep);
+        selectionSummary.setText(t("themePicker.language") + " " + selectedLanguage.displayName()
+                + "    ·    " + t("settings.theme") + " " + selectedTheme.displayName());
+    }
+
+    private void finish() {
         if (chosen) {
             return;
         }
@@ -247,7 +303,7 @@ public final class ThemePickerView {
         out.setToValue(0);
         out.setOnFinished(e -> {
             if (onChosen != null) {
-                onChosen.accept(new SetupSelection(theme, selectedLanguage));
+                onChosen.accept(new SetupSelection(selectedTheme, selectedLanguage));
             }
         });
         out.play();

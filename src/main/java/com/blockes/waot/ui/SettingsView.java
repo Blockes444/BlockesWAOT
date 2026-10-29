@@ -80,6 +80,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /** Вкладка «Настройки»: внешний вид, оверлей, хоткеи, авто-правила. */
 public final class SettingsView {
@@ -90,6 +91,7 @@ public final class SettingsView {
     private final Predicate<Settings> onPersist;
     private final SettingsStore settingsStore;
     private final Consumer<Settings> onBackupRestored;
+    private final IntConsumer onUiScaleChanged;
     private final PauseTransition autoSaveDelay = new PauseTransition(Duration.millis(650));
     private final CheckBox overlayEnabled = new CheckBox();
     private final TextField overlayHotkey = new TextField();
@@ -129,12 +131,19 @@ public final class SettingsView {
     public SettingsView(Settings settings, Runnable onSaved, Predicate<Settings> onPersist,
                         Runnable onLanguageChanged, SettingsStore settingsStore,
                         Consumer<Settings> onBackupRestored) {
+        this(settings, onSaved, onPersist, onLanguageChanged, settingsStore, onBackupRestored, null);
+    }
+
+    public SettingsView(Settings settings, Runnable onSaved, Predicate<Settings> onPersist,
+                        Runnable onLanguageChanged, SettingsStore settingsStore,
+                        Consumer<Settings> onBackupRestored, IntConsumer onUiScaleChanged) {
         this.settings = settings;
         this.onSaved = onSaved;
         this.onPersist = onPersist;
         this.onLanguageChanged = onLanguageChanged;
         this.settingsStore = settingsStore;
         this.onBackupRestored = onBackupRestored;
+        this.onUiScaleChanged = onUiScaleChanged == null ? this::applyUiScaleToScene : onUiScaleChanged;
     }
 
     public ScrollPane build() {
@@ -222,7 +231,7 @@ public final class SettingsView {
         uiScaleSlider.valueProperty().addListener((obs, old, value) -> {
             int scale = (int) Math.round(value.doubleValue() / 10.0) * 10;
             scaleValue.setText(scale + "%");
-            applyUiScale(scale);
+            onUiScaleChanged.accept(scale);
         });
         FlowPane scaleRow = new FlowPane(8, 8, new Label(t("settings.uiScale")), uiScaleSlider, scaleValue);
         scaleRow.setAlignment(Pos.CENTER_LEFT);
@@ -741,7 +750,13 @@ public final class SettingsView {
         }
     }
 
-    private void applyUiScale(int scalePercent) {
+    public void adjustUiScale(int change) {
+        int current = (int) Math.round(uiScaleSlider.getValue() / 10.0) * 10;
+        int next = Math.max(80, Math.min(160, current + change));
+        uiScaleSlider.setValue(next);
+    }
+
+    private void applyUiScaleToScene(int scalePercent) {
         if (uiScaleSlider.getScene() != null) {
             uiScaleSlider.getScene().getRoot().setStyle(
                     "-fx-font-size: " + (13.0 * scalePercent / 100.0) + "px;");
