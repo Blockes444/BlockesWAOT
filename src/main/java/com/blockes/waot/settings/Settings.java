@@ -43,6 +43,7 @@ public final class Settings {
     public int hotkeyDefaultsVersion;
 
     public String theme = "dark";
+    public boolean pixelStyle;
     public String language = "auto";
     public boolean closeToTray = true;
     public boolean launchAtStartup;
@@ -76,6 +77,7 @@ public final class Settings {
         layerHotkeys = new LinkedHashMap<>(source.layerHotkeys);
         hotkeyDefaultsVersion = source.hotkeyDefaultsVersion;
         theme = source.theme;
+        pixelStyle = source.pixelStyle;
         language = source.language;
         closeToTray = source.closeToTray;
         launchAtStartup = source.launchAtStartup;

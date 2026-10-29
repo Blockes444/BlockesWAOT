@@ -76,6 +76,7 @@ public final class TrayManager {
     private boolean available;
     private boolean firstPinShown;
     private long lastToggleNanos;
+    private volatile boolean pixelStyle;
     private final Map<Long, Integer> lastSnapshot = new ConcurrentHashMap<>();
 
     // =========================================================================
@@ -89,9 +90,14 @@ public final class TrayManager {
     }
 
     public TrayManager(Callbacks callbacks, PinRegistry registry, WindowService service) {
+        this(callbacks, registry, service, false);
+    }
+
+    public TrayManager(Callbacks callbacks, PinRegistry registry, WindowService service, boolean pixelStyle) {
         this.callbacks = Objects.requireNonNull(callbacks);
         this.registry  = Objects.requireNonNull(registry);
         this.service   = Objects.requireNonNull(service);
+        this.pixelStyle = pixelStyle;
     }
 
     public boolean isAvailable() {
@@ -136,6 +142,16 @@ public final class TrayManager {
         }
         lastToggleNanos = now;
         Platform.runLater(callbacks::toggleMainWindow);
+    }
+
+    public void setPixelStyle(boolean pixelStyle) {
+        this.pixelStyle = pixelStyle;
+        SwingUtilities.invokeLater(() -> {
+            if (icon != null) {
+                icon.setImage(renderIcon(32));
+                icon.setImageAutoSize(true);
+            }
+        });
     }
 
     public void stop() {
@@ -299,19 +315,21 @@ public final class TrayManager {
     * <p>Design: a dark rounded tile with two overlapping window outlines and
     * a bright title bar, matching the app's window-layering purpose.
      */
-    private static BufferedImage renderIcon(int size) {
-        try (InputStream input = TrayManager.class.getResourceAsStream("/logo.png")) {
+    private BufferedImage renderIcon(int size) {
+        String resource = pixelStyle ? "/pixel_logo.png" : "/logo.png";
+        try (InputStream input = TrayManager.class.getResourceAsStream(resource)) {
             if (input == null) {
-                throw new IllegalStateException("Missing tray logo resource: /logo.png");
+                throw new IllegalStateException("Missing tray logo resource: " + resource);
             }
             BufferedImage source = ImageIO.read(input);
             if (source == null) {
-                throw new IllegalStateException("Invalid tray logo resource: /logo.png");
+                throw new IllegalStateException("Invalid tray logo resource: " + resource);
             }
             BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
             Graphics2D graphics = image.createGraphics();
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, pixelStyle
+                    ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+                    : RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
             graphics.drawImage(source, 0, 0, size, size, null);
             graphics.dispose();

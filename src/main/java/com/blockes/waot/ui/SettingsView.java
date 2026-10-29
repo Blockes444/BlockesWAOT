@@ -105,6 +105,7 @@ public final class SettingsView {
     private final FilteredList<RuleRow> visibleRuleRows = new FilteredList<>(ruleRows, row -> true);
     private final Label saveStatus = new Label();
     private final ComboBox<Theme> themeBox = new ComboBox<>();
+    private final CheckBox pixelStyle = new CheckBox();
     private final ComboBox<String> sidebarSideBox = new ComboBox<>();
     private final ComboBox<LanguageOption> languageBox = new ComboBox<>();
     private final Slider uiScaleSlider = new Slider(80, 160, 100);
@@ -152,6 +153,8 @@ public final class SettingsView {
         resetLayersOnExit.setText(t("settings.exit.resetLayers"));
         closeToTray.setText(t("settings.exit.closeToTray"));
         launchAtStartup.setText(t("settings.exit.launchAtStartup"));
+        pixelStyle.setText(t("settings.pixelStyle"));
+        pixelStyle.setSelected(settings.pixelStyle);
         overlayEnabled.setSelected(settings.overlayEnabled);
         overlayHotkey.setText(settings.overlayHotkey);
         overlayHotkey.setPrefWidth(120);
@@ -396,7 +399,7 @@ public final class SettingsView {
         Label exitTitle = new Label(t("settings.exit.title"));
         exitTitle.getStyleClass().add("settings-section");
 
-        VBox appearanceCard = card(appearanceTitle, themeRow, navRow, languageRow, scaleRow, themeHint);
+        VBox appearanceCard = card(appearanceTitle, themeRow, pixelStyle, navRow, languageRow, scaleRow, themeHint);
         VBox overlayCard = card(overlayTitle, overlayGrid);
         VBox hotkeysCard = card(hotkeysTitle, hotkeyGrid);
         VBox rulesCard = card(rulesTitle, ruleFilter, ruleTable, ruleButtons);
@@ -555,6 +558,11 @@ public final class SettingsView {
         launchAtStartup.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
         languageBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         themeBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
+        pixelStyle.selectedProperty().addListener((obs, old, value) -> {
+            settings.pixelStyle = value;
+            ThemeManager.setPixelStyle(pixelStyle.getScene(), value);
+            scheduleSave.run();
+        });
         sidebarSideBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         uiScaleSlider.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         hotkeyFields.values().forEach(field ->
@@ -675,6 +683,7 @@ public final class SettingsView {
         settings.closeToTray = closeToTray.isSelected();
         settings.launchAtStartup = startupEnabled;
         settings.uiScalePercent = (int) Math.round(uiScaleSlider.getValue() / 10.0) * 10;
+        settings.pixelStyle = pixelStyle.isSelected();
         settings.language = newLanguage;
         settings.sidebarSide = sidebarSideBox.getValue();
         Theme selected = themeBox.getValue();
