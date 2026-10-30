@@ -41,11 +41,13 @@ import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
+import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.jnativehook.GlobalScreen;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.util.logging.Level;
@@ -117,6 +119,7 @@ public final class App extends Application {
         });
 
         stage.setTitle(I18nManager.getString("app.title"));
+        applyWindowIcon();
         stage.setMinWidth(640);
         stage.setMinHeight(360);
 
@@ -151,7 +154,7 @@ public final class App extends Application {
         
         pickerRef[0] = picker;
 
-        Scene scene = new Scene(picker.getRoot(), 900, 720);
+        Scene scene = new Scene(picker.getRoot(), 900, 620);
         stage.setScene(scene);
         stage.show();
     }
@@ -171,7 +174,8 @@ public final class App extends Application {
                     }
                 },
                 service.getRegistry(),
-                service);
+                service,
+                settings.pixelStyle);
         tray.start();
 
         watcher = new WindowWatcher(service, () -> settings.rules, () -> Platform.runLater(() -> {
@@ -198,10 +202,10 @@ public final class App extends Application {
         initMainWindow(stage);
 
         StackPane container = new StackPane(picker.getRoot());
-        Scene scene = new Scene(container, 900, 720);
+        Scene scene = new Scene(container, 900, 620);
         stage.setScene(scene);
 
-        ThemeManager.apply(scene, settings.theme);
+        ThemeManager.apply(scene, settings.theme, settings.pixelStyle);
 
         ThemeTransition.slideToMain(container, picker.getRoot(), view.getRoot(), null);
     }
@@ -210,7 +214,7 @@ public final class App extends Application {
         initMainWindow(stage);
 
         Scene scene = new Scene(view.getRoot(), 860, 540);
-        ThemeManager.apply(scene, settings.theme);
+        ThemeManager.apply(scene, settings.theme, settings.pixelStyle);
 
         stage.setScene(scene);
         stage.show();
@@ -266,8 +270,24 @@ public final class App extends Application {
     /** Настройки сохранены: перезапустить хуки и переставить сайдбар без рестарта. */
     private void onSettingsChanged() {
         restartHooks();
+        applyWindowIcon();
+        if (tray != null) {
+            tray.setPixelStyle(settings.pixelStyle);
+        }
         if (view != null) {
             view.applySidebarSide();
+            ThemeManager.setPixelStyle(view.getRoot().getScene(), settings.pixelStyle);
+        }
+    }
+
+    private void applyWindowIcon() {
+        String path = settings.pixelStyle ? "/pixel_logo.png" : "/logo.png";
+        try (InputStream input = App.class.getResourceAsStream(path)) {
+            if (input != null) {
+                stage.getIcons().setAll(new Image(input));
+            }
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, "Could not load application icon: " + path, e);
         }
     }
 
@@ -290,7 +310,7 @@ public final class App extends Application {
         I18nManager.initialize(language.locale());
         initMainWindow(stage);
         Scene scene = new Scene(view.getRoot(), 860, 540);
-        ThemeManager.apply(scene, settings.theme);
+        ThemeManager.apply(scene, settings.theme, settings.pixelStyle);
         stage.setTitle(I18nManager.getString("app.title"));
         stage.setScene(scene);
         if (wasShowing) {

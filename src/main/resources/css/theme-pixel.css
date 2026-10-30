@@ -1,0 +1,80 @@
+.root {
+    -fx-font-family: "Monospaced";
+}
+
+.button,
+.text-field,
+.spinner,
+.combo-box,
+.combo-box-base,
+.combo-box-base .arrow-button,
+.check-box .box,
+.radio-button .radio,
+.settings-card,
+.table-view,
+.table-row-cell,
+.table-view .column-header,
+.table-view .filler,
+.tool-bar,
+.sidebar,
+.status-bar,
+.tooltip,
+.dialog-pane,
+.scroll-bar .thumb,
+.scroll-bar .track {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-effect: null;
+}
+
+.button {
+    -fx-border-width: 2;
+    -fx-background-color: -fx-surface-2;
+}
+
+.button:hover {
+    -fx-background-color: -fx-selection;
+}
+
+.button:pressed {
+    -fx-background-color: -fx-accent-soft;
+}
+
+.button:default {
+    -fx-background-color: -fx-accent-strong;
+    -fx-border-color: -fx-accent;
+}
+
+.text-field,
+.spinner,
+.combo-box,
+.combo-box-base,
+.check-box .box,
+.radio-button .radio {
+    -fx-border-width: 2;
+}
+
+.settings-card {
+    -fx-border-width: 2;
+    -fx-padding: 12;
+}
+
+.sidebar,
+.tool-bar,
+.status-bar {
+    -fx-border-width: 2;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-border-width: 0 0 2 0;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -fx-accent-strong;
+}
+
+.slider .thumb {
+    -fx-background-radius: 0;
+    -fx-effect: null;
+}
