@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?define JpDesktopShortcutPromptControlY=145 ?>
+  <?define JpStartMenuShortcutPromptControlY=170 ?>
+  <Fragment>
+    <UI>
+      <Dialog Id="ShortcutPromptDlg" Width="430" Height="340"
+              Title="!(loc.ShortcutPromptDlg_Title)" NoMinimize="yes">
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="370" Height="26"
+                 Transparent="yes" NoPrefix="yes"
+                 Text="Choose the shortcuts and installer actions for BlockesWAOT." />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="260" Height="15"
+                 Transparent="yes" NoPrefix="yes" Text="BlockesWAOT options" />
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="430" Height="44"
+                 TabSkip="no" Text="!(loc.ShortcutPromptDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="430" Height="0" />
+        <Control Id="InstallStartMenuShortcut" Type="CheckBox" X="20" Y="145"
+                 Width="370" Height="18" CheckBoxValue="1"
+                 Property="JP_INSTALL_STARTMENU_SHORTCUT"
+                 Text="Create a Start Menu shortcut in MrBlockes444's Tech\BlockesWAOT" />
+        <Control Id="InstallDesktopShortcut" Type="CheckBox" X="20" Y="170"
+                 Width="370" Height="18" CheckBoxValue="1"
+                 Property="JP_INSTALL_DESKTOP_SHORTCUT"
+                 Text="Create a desktop shortcut" />
+        <Control Id="LaunchAfterInstall" Type="CheckBox" X="20" Y="195"
+                 Width="370" Height="18" CheckBoxValue="1"
+                 Property="JP_LAUNCH_AFTER_INSTALL"
+                 Text="Launch BlockesWAOT after installation" />
+        <Control Id="AutoStartOnLogin" Type="CheckBox" X="20" Y="220"
+                 Width="370" Height="18" CheckBoxValue="1"
+                 Property="JP_AUTO_START"
+                 Text="Start BlockesWAOT when I sign in to Windows" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="300" Width="430" Height="0" />
+        <Control Id="Next" Type="PushButton" X="296" Y="310" Width="56" Height="17"
+                 Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Back" Type="PushButton" X="236" Y="310" Width="56" Height="17"
+                 Text="!(loc.WixUIBack)" />
+        <Control Id="Cancel" Type="PushButton" X="360" Y="310" Width="56" Height="17"
+                 Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+      </Dialog>
+    </UI>
+  </Fragment>
+</Wix>

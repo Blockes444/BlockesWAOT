@@ -357,20 +357,20 @@ public final class WindowsService implements WindowService {
         return false;
     }
 
-    /** Ставит окно в topmost-ленту ниже окна с ближайшим меньшим слоем. */
+    /** Ставит окно в topmost-ленту ниже окна с ближайшим большим слоем. */
     private void applyTopmost(HWND hwnd, long handle, int layer) {
         HWND[] insertAfter = {HWND_TOPMOST};
-        long[] bestBelowLayer = {-1};
+        long[] bestAboveLayer = {Integer.MAX_VALUE};
         registry.forEach((h, l) -> {
             if (h == handle) {
                 return;
             }
-            if (l <= Layers.NORMAL || l >= layer || l <= bestBelowLayer[0]) {
+            if (l <= layer || l >= bestAboveLayer[0]) {
                 return;
             }
             if (User32Ex.INSTANCE.IsWindow(new HWND(new Pointer(h)))) {
                 insertAfter[0] = new HWND(new Pointer(h));
-                bestBelowLayer[0] = l;
+                bestAboveLayer[0] = l;
             }
         });
         User32Ex.INSTANCE.SetWindowPos(hwnd, insertAfter[0], 0, 0, 0, 0,

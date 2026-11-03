@@ -31,6 +31,7 @@ class SettingsTest {
     @Test
     void defaultsContainRescueLayerZero() {
         Settings settings = new Settings();
+        assertFalse(settings.pixelStyle);
         assertTrue(settings.layerHotkeysEnabled);
         assertEquals("CTRL+SHIFT+0", settings.layerHotkeys.get(0));
         for (int i = 1; i <= 9; i++) {
@@ -43,16 +44,20 @@ class SettingsTest {
         Settings current = new Settings();
         Settings restored = new Settings();
         restored.theme = "gold";
+        restored.pixelStyle = true;
         restored.language = "fr";
         restored.overlayEnabled = true;
-        restored.rules.add(new Settings.WindowRule("app", "title", 3, true));
+        restored.rules.add(new Settings.WindowRule("app", "title", 3, true, 70, true));
 
         current.copyFrom(restored);
 
         assertEquals("gold", current.theme);
+        assertTrue(current.pixelStyle);
         assertEquals("fr", current.language);
         assertTrue(current.overlayEnabled);
         assertEquals(restored.rules, current.rules);
+        assertEquals(70, current.rules.get(0).priority);
+        assertTrue(current.rules.get(0).exclude);
         assertNotSame(restored.layerHotkeys, current.layerHotkeys);
         assertNotSame(restored.rules, current.rules);
         assertNotSame(restored.rules.get(0), current.rules.get(0));

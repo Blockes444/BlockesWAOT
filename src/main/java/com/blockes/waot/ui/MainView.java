@@ -56,6 +56,9 @@ import javafx.stage.FileChooser;
 import javafx.util.Duration;
 
 import java.util.HashMap;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -65,6 +68,7 @@ import java.util.function.Consumer;
 public final class MainView {
 
     private static final int MAX_LAYER = Integer.MAX_VALUE - 1;
+    private static final int MAX_UNDO_OPERATIONS = 20;
     private static final javafx.css.PseudoClass PINNED =
             javafx.css.PseudoClass.getPseudoClass("pinned");
 
@@ -87,6 +91,8 @@ public final class MainView {
     private Button settingsNavBtn;
     private FadeTransition statusFade;
     private Timeline autoRefresh;
+    private final Deque<UndoOperation> undoHistory = new ArrayDeque<>();
+    private Button undoButton;
 
     public MainView(WindowService service, Settings settings, Runnable onSettingsSaved) {
         this(service, settings, onSettingsSaved, null);
@@ -123,6 +129,10 @@ public final class MainView {
     }
 
     public void applyLayer(WindowRow row, int layer) {
+        applyLayer(row, layer, true);
+    }
+
+    private boolean applyLayer(WindowRow row, int layer, boolean recordUndo) {
         if (layer < 0) {
             layer = 0;
         }
@@ -130,16 +140,62 @@ public final class MainView {
             layer = MAX_LAYER;
         }
         try {
+            int previousLayer = service.getLayer(row.info());
             service.setLayer(row.info(), layer);
             row.setLayer(layer);
             updateStatus(row);
             setStatus(t("status.layerApplied", layer, row.titleProperty().get()));
+            if (recordUndo && previousLayer != layer) {
+                pushUndo(List.of(new UndoSnapshot(row.info(), previousLayer)));
+            }
+            return previousLayer != layer;
         } catch (WindowGoneException e) {
             items.remove(row);
             byHandle.remove(row.handle());
             setStatus(t("status.windowClosed", row.titleProperty().get()));
         } catch (Exception e) {
             setStatus(t("status.error", e.getMessage()));
+        }
+        return false;
+    }
+
+    private void pushUndo(List<UndoSnapshot> snapshots) {
+        if (snapshots.isEmpty()) {
+            return;
+        }
+        undoHistory.addLast(new UndoOperation(List.copyOf(snapshots)));
+        while (undoHistory.size() > MAX_UNDO_OPERATIONS) {
+            undoHistory.removeFirst();
+        }
+        updateUndoButton();
+    }
+
+    public void undoLastAction() {
+        UndoOperation operation = undoHistory.pollLast();
+        if (operation == null) {
+            return;
+        }
+        int restored = 0;
+        for (UndoSnapshot snapshot : operation.snapshots()) {
+            try {
+                service.setLayer(snapshot.window(), snapshot.layer());
+                WindowRow row = byHandle.get(snapshot.window().getHandle());
+                if (row != null) {
+                    row.setLayer(snapshot.layer());
+                    updateStatus(row);
+                }
+                restored++;
+            } catch (Exception ignored) {
+                // Skip windows that have closed since the action.
+            }
+        }
+        updateUndoButton();
+        setStatus(t("status.undoApplied", restored));
+    }
+
+    private void updateUndoButton() {
+        if (undoButton != null) {
+            undoButton.setDisable(undoHistory.isEmpty());
         }
     }
 
@@ -261,6 +317,12 @@ public final class MainView {
         refreshBtn.setAccessibleText(t("main.refresh"));
         refreshBtn.setOnAction(e -> refresh());
 
+        undoButton = new Button("↶");
+        undoButton.setAccessibleText(t("main.undo"));
+        undoButton.setTooltip(new javafx.scene.control.Tooltip(t("main.undo.tooltip")));
+        undoButton.setDisable(true);
+        undoButton.setOnAction(e -> undoLastAction());
+
         Button resetBtn = new Button(t("main.reset"));
         resetBtn.setAccessibleText(t("main.reset"));
         resetBtn.setOnAction(e -> resetAll());
@@ -311,7 +373,8 @@ public final class MainView {
         platformLabel.setText(service.platformName());
         platformLabel.getStyleClass().add("platform-badge");
 
-        toolbar.getItems().addAll(searchField, refreshBtn, resetBtn, pinTopBtn, importBtn, exportBtn, platformLabel);
+        toolbar.getItems().addAll(searchField, refreshBtn, undoButton, resetBtn, pinTopBtn,
+            importBtn, exportBtn, platformLabel);
 
         table.setItems(filtered);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
@@ -369,7 +432,7 @@ public final class MainView {
 
         VBox.setVgrow(table, Priority.ALWAYS);
         settingsView = new SettingsView(settings, onSettingsSaved, onPersist, onLanguageChanged,
-                settingsStore, onBackupRestored);
+            settingsStore, onBackupRestored, this::applyUiScale);
         settingsPage = settingsView.build();
 
         buildSidebar(aboutBtn);
@@ -398,6 +461,12 @@ public final class MainView {
                 event.consume();
             }
         });
+        root.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, event -> {
+            if (event.isControlDown() && event.getDeltaY() != 0) {
+                settingsView.adjustUiScale(event.getDeltaY() > 0 ? 10 : -10);
+                event.consume();
+            }
+        });
 
         if (!service.isSupported()) {
             Label warn = new Label(t("main.unsupportedPlatform", service.platformName()));
@@ -407,6 +476,11 @@ public final class MainView {
             topBox.getStyleClass().add("warn-banner");
             windowsPage.getChildren().setAll(topBox, table);
         }
+    }
+
+    private void applyUiScale(int scalePercent) {
+        settings.uiScalePercent = scalePercent;
+        root.setStyle("-fx-font-size: " + (13.0 * scalePercent / 100.0) + "px;");
     }
 
     /** Сайдбар: логотип, навигация, spacer, About + версия. */
@@ -489,10 +563,25 @@ public final class MainView {
 
     private void resetAll() {
         List<WindowRow> pinned = items.stream().filter(r -> r.getLayer() > 0).toList();
+        List<UndoSnapshot> snapshots = new ArrayList<>();
         for (WindowRow row : pinned) {
-            applyLayer(row, 0);
+            int previousLayer = service.getLayer(row.info());
+            if (previousLayer > 0 && applyLayer(row, 0, false)) {
+                snapshots.add(new UndoSnapshot(row.info(), previousLayer));
+            }
         }
+        pushUndo(snapshots);
         setStatus(t("status.resetAll"));
+    }
+
+    public void resetAllLayers() {
+        resetAll();
+    }
+
+    public void setQuietMode(boolean enabled) {
+        if (settingsView != null) {
+            settingsView.setQuietMode(enabled);
+        }
     }
 
     private void setStatus(String text) {
@@ -626,6 +715,10 @@ public final class MainView {
         fields.add(current.toString());
         return fields.toArray(new String[0]);
     }
+
+    private record UndoSnapshot(WindowInfo window, int layer) { }
+
+    private record UndoOperation(List<UndoSnapshot> snapshots) { }
 
     private static String csvField(String raw) {
         if (raw == null) {

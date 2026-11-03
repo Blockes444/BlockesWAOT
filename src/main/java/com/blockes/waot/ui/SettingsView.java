@@ -80,6 +80,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /** Вкладка «Настройки»: внешний вид, оверлей, хоткеи, авто-правила. */
 public final class SettingsView {
@@ -90,6 +91,7 @@ public final class SettingsView {
     private final Predicate<Settings> onPersist;
     private final SettingsStore settingsStore;
     private final Consumer<Settings> onBackupRestored;
+    private final IntConsumer onUiScaleChanged;
     private final PauseTransition autoSaveDelay = new PauseTransition(Duration.millis(650));
     private final CheckBox overlayEnabled = new CheckBox();
     private final TextField overlayHotkey = new TextField();
@@ -98,11 +100,13 @@ public final class SettingsView {
     private final CheckBox resetLayersOnExit = new CheckBox();
     private final CheckBox closeToTray = new CheckBox();
     private final CheckBox launchAtStartup = new CheckBox();
+    private final CheckBox quietMode = new CheckBox();
     private final Map<Integer, TextField> hotkeyFields = new LinkedHashMap<>();
     private final ObservableList<RuleRow> ruleRows = FXCollections.observableArrayList();
     private final FilteredList<RuleRow> visibleRuleRows = new FilteredList<>(ruleRows, row -> true);
     private final Label saveStatus = new Label();
     private final ComboBox<Theme> themeBox = new ComboBox<>();
+    private final CheckBox pixelStyle = new CheckBox();
     private final ComboBox<String> sidebarSideBox = new ComboBox<>();
     private final ComboBox<LanguageOption> languageBox = new ComboBox<>();
     private final Slider uiScaleSlider = new Slider(80, 160, 100);
@@ -129,12 +133,19 @@ public final class SettingsView {
     public SettingsView(Settings settings, Runnable onSaved, Predicate<Settings> onPersist,
                         Runnable onLanguageChanged, SettingsStore settingsStore,
                         Consumer<Settings> onBackupRestored) {
+        this(settings, onSaved, onPersist, onLanguageChanged, settingsStore, onBackupRestored, null);
+    }
+
+    public SettingsView(Settings settings, Runnable onSaved, Predicate<Settings> onPersist,
+                        Runnable onLanguageChanged, SettingsStore settingsStore,
+                        Consumer<Settings> onBackupRestored, IntConsumer onUiScaleChanged) {
         this.settings = settings;
         this.onSaved = onSaved;
         this.onPersist = onPersist;
         this.onLanguageChanged = onLanguageChanged;
         this.settingsStore = settingsStore;
         this.onBackupRestored = onBackupRestored;
+        this.onUiScaleChanged = onUiScaleChanged == null ? this::applyUiScaleToScene : onUiScaleChanged;
     }
 
     public ScrollPane build() {
@@ -143,6 +154,16 @@ public final class SettingsView {
         resetLayersOnExit.setText(t("settings.exit.resetLayers"));
         closeToTray.setText(t("settings.exit.closeToTray"));
         launchAtStartup.setText(t("settings.exit.launchAtStartup"));
+        quietMode.setText(t("settings.quietMode"));
+        quietMode.setSelected(settings.quietMode);
+        quietMode.selectedProperty().addListener((obs, old, value) -> {
+            settings.quietMode = value;
+            if (onSaved != null) {
+                onSaved.run();
+            }
+        });
+        pixelStyle.setText(t("settings.pixelStyle"));
+        pixelStyle.setSelected(settings.pixelStyle);
         overlayEnabled.setSelected(settings.overlayEnabled);
         overlayHotkey.setText(settings.overlayHotkey);
         overlayHotkey.setPrefWidth(120);
@@ -222,12 +243,18 @@ public final class SettingsView {
         uiScaleSlider.valueProperty().addListener((obs, old, value) -> {
             int scale = (int) Math.round(value.doubleValue() / 10.0) * 10;
             scaleValue.setText(scale + "%");
-            applyUiScale(scale);
+            onUiScaleChanged.accept(scale);
         });
         FlowPane scaleRow = new FlowPane(8, 8, new Label(t("settings.uiScale")), uiScaleSlider, scaleValue);
         scaleRow.setAlignment(Pos.CENTER_LEFT);
         Label themeHint = new Label(t("settings.themeHint"));
         themeHint.getStyleClass().add("hint");
+        Button exportSettingsButton = new Button(t("settings.config.export"));
+        exportSettingsButton.setOnAction(event -> chooseSettingsFile(true));
+        Button importSettingsButton = new Button(t("settings.config.import"));
+        importSettingsButton.setOnAction(event -> chooseSettingsFile(false));
+        FlowPane settingsFileRow = new FlowPane(8, 8, exportSettingsButton, importSettingsButton);
+        settingsFileRow.setAlignment(Pos.CENTER_LEFT);
 
         GridPane overlayGrid = new GridPane();
         overlayGrid.setHgap(8);
@@ -298,6 +325,16 @@ public final class SettingsView {
         layerCol.setPrefWidth(90);
         layerCol.setCellFactory(col -> new RuleLayerCell());
 
+        TableColumn<RuleRow, Integer> priorityCol = new TableColumn<>(t("settings.rules.priority"));
+        priorityCol.setCellValueFactory(c -> c.getValue().priorityProperty().asObject());
+        priorityCol.setPrefWidth(75);
+        priorityCol.setCellFactory(col -> new RulePriorityCell());
+
+        TableColumn<RuleRow, Boolean> excludeCol = new TableColumn<>(t("settings.rules.exclude"));
+        excludeCol.setCellValueFactory(c -> c.getValue().excludeProperty());
+        excludeCol.setPrefWidth(85);
+        excludeCol.setCellFactory(col -> new RuleExcludeCell());
+
         TableColumn<RuleRow, Boolean> enabledCol = new TableColumn<>(t("settings.rules.enabled"));
         enabledCol.setCellValueFactory(c -> c.getValue().enabledProperty());
         enabledCol.setPrefWidth(50);
@@ -319,7 +356,9 @@ public final class SettingsView {
             }
         });
 
-        ruleTable.getColumns().addAll(processCol, titleCol, layerCol, enabledCol, removeCol);
+        ruleTable.getColumns().addAll(processCol, titleCol, layerCol, priorityCol, excludeCol, enabledCol, removeCol);
+        Label priorityHint = new Label(t("settings.rules.priorityHint"));
+        priorityHint.getStyleClass().add("hint");
 
         Button addRule = new Button(t("settings.rules.add"));
         addRule.setOnAction(e -> ruleRows.add(new RuleRow(new Settings.WindowRule())));
@@ -387,11 +426,12 @@ public final class SettingsView {
         Label exitTitle = new Label(t("settings.exit.title"));
         exitTitle.getStyleClass().add("settings-section");
 
-        VBox appearanceCard = card(appearanceTitle, themeRow, navRow, languageRow, scaleRow, themeHint);
+        VBox appearanceCard = card(appearanceTitle, themeRow, pixelStyle, navRow, languageRow, scaleRow,
+            themeHint, settingsFileRow);
         VBox overlayCard = card(overlayTitle, overlayGrid);
         VBox hotkeysCard = card(hotkeysTitle, hotkeyGrid);
-        VBox rulesCard = card(rulesTitle, ruleFilter, ruleTable, ruleButtons);
-        VBox exitCard = card(exitTitle, closeToTray, launchAtStartup, resetLayersOnExit);
+        VBox rulesCard = card(rulesTitle, priorityHint, ruleFilter, ruleTable, ruleButtons);
+        VBox exitCard = card(exitTitle, closeToTray, launchAtStartup, quietMode, resetLayersOnExit);
 
         VBox root = new VBox(14,
                 appearanceCard, overlayCard, hotkeysCard, rulesCard, backupCard, exitCard);
@@ -546,6 +586,11 @@ public final class SettingsView {
         launchAtStartup.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
         languageBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         themeBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
+        pixelStyle.selectedProperty().addListener((obs, old, value) -> {
+            settings.pixelStyle = value;
+            ThemeManager.setPixelStyle(pixelStyle.getScene(), value);
+            scheduleSave.run();
+        });
         sidebarSideBox.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         uiScaleSlider.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         hotkeyFields.values().forEach(field ->
@@ -566,6 +611,8 @@ public final class SettingsView {
         row.processProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
         row.titleProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
         row.layerProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
+        row.priorityProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
+        row.excludeProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
         row.enabledProperty().addListener((obs, old, value) -> autoSaveDelay.playFromStart());
     }
 
@@ -608,12 +655,12 @@ public final class SettingsView {
         return saved;
     }
 
-    private void save() {
+    private boolean save() {
         autoSaveDelay.stop();
-        save(true, true);
+        return save(true, true);
     }
 
-    private void save(boolean notify, boolean focusInvalidField) {
+    private boolean save(boolean notify, boolean focusInvalidField) {
         String oldLanguage = settings.language;
         String newLanguage = languageBox.getValue() == null ? "auto" : languageBox.getValue().id();
         boolean languageChanged = !oldLanguage.equals(newLanguage);
@@ -638,7 +685,7 @@ public final class SettingsView {
             if (focusInvalidField && field != null) {
                 field.requestFocus();
             }
-            return;
+            return false;
         }
         if (!overlayHotkey.getText().isBlank()
                 && com.blockes.waot.hotkeys.HotkeyManager.parseSingleKey(overlayHotkey.getText()) < 0) {
@@ -646,7 +693,7 @@ public final class SettingsView {
             if (focusInvalidField) {
                 overlayHotkey.requestFocus();
             }
-            return;
+            return false;
         }
 
         if (settings.launchAtStartup != startupEnabled) {
@@ -654,7 +701,7 @@ public final class SettingsView {
                 StartupManager.setEnabled(startupEnabled);
             } catch (IOException e) {
                 saveStatus.setText(t("settings.startup.error", e.getMessage()));
-                return;
+                return false;
             }
         }
 
@@ -666,6 +713,7 @@ public final class SettingsView {
         settings.closeToTray = closeToTray.isSelected();
         settings.launchAtStartup = startupEnabled;
         settings.uiScalePercent = (int) Math.round(uiScaleSlider.getValue() / 10.0) * 10;
+        settings.pixelStyle = pixelStyle.isSelected();
         settings.language = newLanguage;
         settings.sidebarSide = sidebarSideBox.getValue();
         Theme selected = themeBox.getValue();
@@ -676,16 +724,17 @@ public final class SettingsView {
         settings.rules = ruleRows.stream().map(RuleRow::commit).toList();
 
         if (!persist()) {
-            return;
+            return false;
         }
         if (!notify) {
-            return;
+            return true;
         }
         if (languageChanged) {
             onLanguageChanged.run();
-            return;
+            return true;
         }
         onSaved.run();
+        return true;
     }
 
     private void chooseRulesFile(boolean export) {
@@ -727,6 +776,88 @@ public final class SettingsView {
         }
     }
 
+    private void chooseSettingsFile(boolean export) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(t(export ? "settings.config.exportTitle" : "settings.config.importTitle"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON", "*.json"));
+        if (export) {
+            chooser.setInitialFileName("blockeswaot-settings.json");
+        }
+        java.io.File file = export
+                ? chooser.showSaveDialog(ruleFilter.getScene() == null ? null : ruleFilter.getScene().getWindow())
+                : chooser.showOpenDialog(ruleFilter.getScene() == null ? null : ruleFilter.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+
+        if (export) {
+            try {
+                autoSaveDelay.stop();
+                if (!save(false, false)) {
+                    return;
+                }
+                Files.writeString(file.toPath(), new GsonBuilder().setPrettyPrinting().create().toJson(settings));
+                saveStatus.setText(t("settings.config.exported"));
+            } catch (IOException e) {
+                saveStatus.setText(t("settings.config.fileError", e.getMessage()));
+            }
+            return;
+        }
+
+        boolean startupWasEnabled = settings.launchAtStartup;
+        try {
+            Settings imported = new Gson().fromJson(Files.readString(file.toPath()), Settings.class);
+            if (imported == null) {
+                throw new IllegalArgumentException(t("settings.config.invalidFormat"));
+            }
+            if (imported.layerHotkeys == null) {
+                imported.layerHotkeys = new Settings().layerHotkeys;
+            } else {
+                new Settings().layerHotkeys.forEach(imported.layerHotkeys::putIfAbsent);
+            }
+            imported.validate();
+            validateImportedRules(imported.rules);
+
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                    t("settings.config.replaceConfirm"), ButtonType.OK, ButtonType.CANCEL);
+            confirmation.setTitle(t("settings.config.importTitle"));
+            confirmation.setHeaderText(t("settings.config.importTitle"));
+            if (confirmation.showAndWait().filter(ButtonType.OK::equals).isEmpty()) {
+                return;
+            }
+
+            if (startupWasEnabled != imported.launchAtStartup) {
+                StartupManager.setEnabled(imported.launchAtStartup);
+            }
+            if (onPersist != null && !onPersist.test(imported)) {
+                if (startupWasEnabled != imported.launchAtStartup) {
+                    StartupManager.setEnabled(startupWasEnabled);
+                }
+                saveStatus.setText(t("status.error", t("settings.persistence.error")));
+                return;
+            }
+            if (onBackupRestored != null) {
+                onBackupRestored.accept(imported);
+            } else {
+                settings.copyFrom(imported);
+                if (onLanguageChanged != null) {
+                    onLanguageChanged.run();
+                } else if (onSaved != null) {
+                    onSaved.run();
+                }
+            }
+            saveStatus.setText(t("settings.config.imported"));
+        } catch (IOException | JsonParseException | IllegalArgumentException e) {
+            if (startupWasEnabled != settings.launchAtStartup) {
+                try {
+                    StartupManager.setEnabled(startupWasEnabled);
+                } catch (IOException ignored) {
+                }
+            }
+            saveStatus.setText(t("settings.config.fileError", e.getMessage()));
+        }
+    }
+
     private static void validateImportedRules(List<Settings.WindowRule> rules) {
         if (rules == null) {
             throw new IllegalArgumentException(t("settings.rules.invalidFormat"));
@@ -741,7 +872,17 @@ public final class SettingsView {
         }
     }
 
-    private void applyUiScale(int scalePercent) {
+    public void adjustUiScale(int change) {
+        int current = (int) Math.round(uiScaleSlider.getValue() / 10.0) * 10;
+        int next = Math.max(80, Math.min(160, current + change));
+        uiScaleSlider.setValue(next);
+    }
+
+    public void setQuietMode(boolean enabled) {
+        quietMode.setSelected(enabled);
+    }
+
+    private void applyUiScaleToScene(int scalePercent) {
         if (uiScaleSlider.getScene() != null) {
             uiScaleSlider.getScene().getRoot().setStyle(
                     "-fx-font-size: " + (13.0 * scalePercent / 100.0) + "px;");
@@ -759,6 +900,8 @@ public final class SettingsView {
         private final StringProperty process = new SimpleStringProperty();
         private final StringProperty title = new SimpleStringProperty();
         private final IntegerProperty layer = new SimpleIntegerProperty();
+        private final IntegerProperty priority = new SimpleIntegerProperty();
+        private final BooleanProperty exclude = new SimpleBooleanProperty();
         private final BooleanProperty enabled = new SimpleBooleanProperty(true);
 
         private RuleRow(Settings.WindowRule rule) {
@@ -766,11 +909,14 @@ public final class SettingsView {
             process.set(rule.process);
             title.set(rule.title);
             layer.set(rule.layer);
+            priority.set(rule.priority);
+            exclude.set(rule.exclude);
             enabled.set(rule.enabled);
         }
 
         private Settings.WindowRule commit() {
-            return new Settings.WindowRule(process.get(), title.get(), layer.get(), enabled.get());
+            return new Settings.WindowRule(process.get(), title.get(), layer.get(), enabled.get(),
+                    priority.get(), exclude.get());
         }
 
         private StringProperty processProperty() {
@@ -783,6 +929,14 @@ public final class SettingsView {
 
         private IntegerProperty layerProperty() {
             return layer;
+        }
+
+        private IntegerProperty priorityProperty() {
+            return priority;
+        }
+
+        private BooleanProperty excludeProperty() {
+            return exclude;
         }
 
         private BooleanProperty enabledProperty() {
@@ -822,8 +976,68 @@ public final class SettingsView {
             }
             updating = true;
             spinner.getValueFactory().setValue(value);
+            spinner.setDisable(getTableRow() != null && getTableRow().getItem() != null
+                    && getTableRow().getItem().excludeProperty().get());
             updating = false;
             setGraphic(spinner);
+        }
+    }
+
+    private static final class RulePriorityCell extends TableCell<RuleRow, Integer> {
+
+        private final Spinner<Integer> spinner = new Spinner<>(
+                new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 100, 0));
+        private boolean updating;
+
+        private RulePriorityCell() {
+            spinner.setEditable(true);
+            spinner.setPrefWidth(68);
+            spinner.valueProperty().addListener((obs, old, value) -> {
+                if (!updating && value != null && getTableRow() != null && getTableRow().getItem() != null) {
+                    getTableRow().getItem().priorityProperty().set(value);
+                }
+            });
+        }
+
+        @Override
+        protected void updateItem(Integer value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setGraphic(null);
+                return;
+            }
+            updating = true;
+            spinner.getValueFactory().setValue(value);
+            updating = false;
+            setGraphic(spinner);
+        }
+    }
+
+    private static final class RuleExcludeCell extends TableCell<RuleRow, Boolean> {
+
+        private final CheckBox checkBox = new CheckBox();
+        private boolean updating;
+
+        private RuleExcludeCell() {
+            checkBox.selectedProperty().addListener((obs, old, value) -> {
+                if (!updating && getTableRow() != null && getTableRow().getItem() != null) {
+                    getTableRow().getItem().excludeProperty().set(value);
+                    getTableView().refresh();
+                }
+            });
+        }
+
+        @Override
+        protected void updateItem(Boolean value, boolean empty) {
+            super.updateItem(value, empty);
+            if (empty || value == null) {
+                setGraphic(null);
+                return;
+            }
+            updating = true;
+            checkBox.setSelected(value);
+            updating = false;
+            setGraphic(checkBox);
         }
     }
 

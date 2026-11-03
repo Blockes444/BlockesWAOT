@@ -74,6 +74,11 @@ class ThemeTest {
     }
 
     @Test
+    void pixelStylesheetExists() {
+        assertNotNull(ThemeTest.class.getResource("/css/theme-pixel.css"));
+    }
+
+    @Test
     void displayNamesAreNotBlank() {
         for (Theme t : Theme.values()) {
             assertNotNull(t.displayName());

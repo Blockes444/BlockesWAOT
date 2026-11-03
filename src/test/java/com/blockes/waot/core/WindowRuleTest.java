@@ -50,4 +50,24 @@ class WindowRuleTest {
         Settings.WindowRule rule = new Settings.WindowRule();
         assertFalse(rule.matches("notepad.exe", "readme"));
     }
+
+    @Test
+    void oldRulesDefaultToEnabledLayerRuleAtPriorityZero() {
+        Settings.WindowRule rule = new Settings.WindowRule("editor", "", 2, true);
+
+        assertEquals(0, rule.priority);
+        assertFalse(rule.exclude);
+    }
+
+    @Test
+    void settingsValidationBoundsRulePriorityAndRepairsInvalidLayers() {
+        Settings settings = new Settings();
+        Settings.WindowRule rule = new Settings.WindowRule("editor", "", -1, true, 500, false);
+        settings.rules.add(rule);
+
+        settings.validate();
+
+        assertEquals(100, rule.priority);
+        assertEquals(1, rule.layer);
+    }
 }

@@ -101,4 +101,21 @@ class WindowWatcherTest {
         watcher.stop();
         assertDoesNotThrow(watcher::stop);
     }
+
+    @Test
+    void highestPriorityRuleWins() {
+        Settings.WindowRule low = new Settings.WindowRule("editor", "", 1, true, 10, false);
+        Settings.WindowRule high = new Settings.WindowRule("editor", "", 3, true, 20, false);
+
+        assertSame(high, WindowWatcher.selectRule(List.of(low, high), "editor.exe", "Document" ).orElseThrow());
+    }
+
+    @Test
+    void exclusionWinsWhenPriorityIsEqual() {
+        Settings.WindowRule include = new Settings.WindowRule("editor", "", 3, true, 10, false);
+        Settings.WindowRule exclude = new Settings.WindowRule("editor", "", 3, true, 10, true);
+
+        assertSame(exclude, WindowWatcher.selectRule(List.of(include, exclude), "editor.exe", "Document")
+                .orElseThrow());
+    }
 }

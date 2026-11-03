@@ -23,6 +23,8 @@ import com.blockes.waot.core.WindowService;
 import com.blockes.waot.settings.Settings;
 
 import java.util.List;
+import java.util.Comparator;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -67,23 +69,18 @@ public final class WindowWatcher {
     private void tick() {
         try {
             List<WindowInfo> windows = service.listWindows();
-            for (Settings.WindowRule rule : rulesSupplier.get()) {
-                if (!rule.enabled) {
-                    continue;
-                }
-                for (WindowInfo window : windows) {
-                    if (!rule.matches(window.getProcessName(), window.getTitle())) {
-                        continue;
+            List<Settings.WindowRule> rules = rulesSupplier.get();
+            for (WindowInfo window : windows) {
+                selectRule(rules, window.getProcessName(), window.getTitle()).ifPresent(rule -> {
+                    int targetLayer = rule.exclude ? 0 : rule.layer;
+                    if (service.getLayer(window) != targetLayer) {
+                        try {
+                            service.setLayer(window, targetLayer);
+                        } catch (Exception ignored) {
+                            // окно закрылось между снимками
+                        }
                     }
-                    if (service.getLayer(window) == rule.layer) {
-                        continue;
-                    }
-                    try {
-                        service.setLayer(window, rule.layer);
-                    } catch (Exception ignored) {
-                        // окно закрылось между снимками
-                    }
-                }
+                });
             }
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Watcher: {0}", e.getMessage());
@@ -97,5 +94,17 @@ public final class WindowWatcher {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    static Optional<Settings.WindowRule> selectRule(List<Settings.WindowRule> rules,
+                                                     String process, String title) {
+        if (rules == null) {
+            return Optional.empty();
+        }
+        return rules.stream()
+                .filter(rule -> rule != null && rule.matches(process, title))
+                .sorted(Comparator.comparingInt((Settings.WindowRule rule) -> rule.priority).reversed()
+                        .thenComparing(rule -> rule.exclude ? 0 : 1))
+                .findFirst();
     }
 }

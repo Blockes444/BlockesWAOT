@@ -49,6 +49,7 @@ class SettingsStoreIntegrationTest {
         original.theme = "light";
         original.overlayMaxDigits = 5;
         original.overlayEnabled = true;
+        original.rules.add(new Settings.WindowRule("editor", "draft", 4, true, 80, true));
         store.save(original);
 
         assertFalse(store.isFirstRun());
@@ -56,6 +57,8 @@ class SettingsStoreIntegrationTest {
         assertEquals("light", reloaded.theme);
         assertEquals(5, reloaded.overlayMaxDigits);
         assertTrue(reloaded.overlayEnabled);
+        assertEquals(80, reloaded.rules.get(0).priority);
+        assertTrue(reloaded.rules.get(0).exclude);
     }
 
     @Test

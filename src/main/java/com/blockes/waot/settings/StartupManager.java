@@ -51,12 +51,32 @@ public final class StartupManager {
         }
     }
 
+    public static boolean isEnabled() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        try {
+            if (os.startsWith("windows")) {
+                return Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN_KEY, REGISTRY_VALUE);
+            }
+            if (os.startsWith("mac")) {
+                return Files.exists(Path.of(System.getProperty("user.home"), "Library", "LaunchAgents", LAUNCH_AGENT));
+            }
+            if (os.startsWith("linux")) {
+                return Files.exists(Path.of(System.getProperty("user.home"), ".config", "autostart", DESKTOP_FILE));
+            }
+        } catch (RuntimeException e) {
+            return false;
+        }
+        return false;
+    }
+
     private static void updateWindows(boolean enabled) throws IOException {
         try {
             if (enabled) {
-                Path java = javaExecutable(true);
                 Path jar = applicationJar();
-                String command = quoteWindows(java.toString()) + " -jar " + quoteWindows(jar.toString());
+                Path launcher = windowsAppLauncher(jar);
+                String command = launcher == null
+                        ? quoteWindows(javaExecutable(true).toString()) + " -jar " + quoteWindows(jar.toString())
+                        : quoteWindows(launcher.toString());
                 Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, REGISTRY_VALUE, command);
             } else if (Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN_KEY, REGISTRY_VALUE)) {
                 Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN_KEY, REGISTRY_VALUE);
@@ -64,6 +84,19 @@ public final class StartupManager {
         } catch (RuntimeException e) {
             throw new IOException("Could not update the current-user startup registry value", e);
         }
+    }
+
+    private static Path windowsAppLauncher(Path jar) {
+        Path appDirectory = jar.getParent();
+        if (appDirectory == null || !"app".equalsIgnoreCase(appDirectory.getFileName().toString())) {
+            return null;
+        }
+        Path appImage = appDirectory.getParent();
+        if (appImage == null) {
+            return null;
+        }
+        Path launcher = appImage.resolve("BlockesWAOT.exe");
+        return Files.isRegularFile(launcher) ? launcher : null;
     }
 
     private static void updateLinux(boolean enabled) throws IOException {
