@@ -1,0 +1,6 @@
+# Copyright (C) 2026 MrBlockes444
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Auto detect text files and perform LF normalization
+* text=auto

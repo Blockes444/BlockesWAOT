@@ -1,0 +1,34 @@
+/*
+ * Copyright (C) 2026 MrBlockes444
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
+.root {
+    -fx-app-bg: #211b12;
+    -fx-surface: #2d2518;
+    -fx-surface-2: #3a2f1e;
+    -fx-field-bg: #382d1d;
+    -fx-btn-top: #51412a;
+    -fx-btn-bottom: #40321f;
+    -fx-btn-hover-top: #665234;
+    -fx-btn-hover-bottom: #4f3e27;
+    -fx-btn-pressed: #332818;
+    -fx-row-alt: #261f15;
+    -fx-selection: #5c4829;
+    -fx-app-text: #fff8e9;
+    -fx-muted: #cbb994;
+    -fx-border: #5a492d;
+    -fx-accent: #e8c982;
+    -fx-accent-strong: #dab369;
+    -fx-accent-top: #e8c982;
+    -fx-accent-bottom: #b8863b;
+    -fx-accent-pressed: #936a2d;
+    -fx-accent-soft: #40331f;
+    -fx-warn-bg: #3a1f22;
+    -fx-warn-border: #7a3b40;
+    -fx-base: #211b12;
+    -fx-background: #211b12;
+    -fx-control-inner-background: #2d2518;
+    -fx-focus-color: #dab369;
+}

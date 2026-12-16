@@ -1,0 +1,25 @@
+Copyright (C) 2026 MrBlockes444
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://gnu.org>.
+
+SPDX-License-Identifier: GPL-3.0-only
+----------------------------------------------------------------------
+
+I notice your task description appears to be incomplete. You mentioned "Your task is to ." but didn't specify what syntax lookup operation to perform.
+
+To help you, please provide:
+- The programming language or context
+- The specific syntax element you need information about (function, class, operator, statement, etc.)
+- Any specific details about what you're looking for
+
+Once you provide these details, I'll return only the requested syntax information without additional text or markdown headers.

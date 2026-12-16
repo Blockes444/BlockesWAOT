@@ -1,0 +1,13 @@
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/core/LayersTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/core/PinRegistryTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/core/ServiceFactoryTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/core/WindowInfoTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/core/WindowRuleTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/hotkeys/HotkeyManagerTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/hotkeys/HotkeyValidatorTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/i18n/I18nCatalogTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/settings/SettingsStoreIntegrationTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/settings/SettingsTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/settings/SettingsValidationTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/ui/ThemeTest.java
+/workspaces/BlockesWAT/src/test/java/com/blockes/waot/watch/WindowWatcherTest.java
