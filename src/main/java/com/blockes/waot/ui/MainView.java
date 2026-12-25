@@ -34,6 +34,8 @@ import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -44,6 +46,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToolBar;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -52,6 +56,9 @@ import javafx.scene.layout.VBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
 
@@ -60,9 +67,11 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Главное окно: таблица окон, поиск, селектор слоя. */
 public final class MainView {
@@ -79,6 +88,7 @@ public final class MainView {
     private final ObservableList<WindowRow> items = FXCollections.observableArrayList();
     private final FilteredList<WindowRow> filtered = new FilteredList<>(items);
     private final TextField searchField = new TextField();
+    private final Label tablePlaceholder = new Label();
     private final Label statusLabel = new Label();
     private final Label platformLabel = new Label();
     private final Map<Long, WindowRow> byHandle = new HashMap<>();
@@ -235,19 +245,23 @@ public final class MainView {
         Map<Long, WindowRow> currentByHandle = new HashMap<>(byHandle);
         Map<Long, WindowRow> nextByHandle = new HashMap<>();
         boolean changed = false;
+        boolean searchDataChanged = false;
 
         for (WindowInfo info : windows) {
             long handle = info.getHandle();
+            int layer = service.getLayer(info);
             WindowRow existing = currentByHandle.remove(handle);
             if (existing == null) {
-                WindowRow row = new WindowRow(info, service.getLayer(info));
+                WindowRow row = new WindowRow(info, layer);
                 updateStatus(row);
                 items.add(row);
                 nextByHandle.put(handle, row);
                 changed = true;
             } else {
+                searchDataChanged |= !existing.titleProperty().get().equals(info.getTitle())
+                        || !existing.processProperty().get().equals(info.getProcessName());
                 existing.sync(info);
-                existing.setLayer(service.getLayer(info));
+                existing.setLayer(layer);
                 updateStatus(existing);
                 nextByHandle.put(handle, existing);
             }
@@ -260,6 +274,12 @@ public final class MainView {
 
         byHandle.clear();
         byHandle.putAll(nextByHandle);
+
+        if (searchDataChanged && !searchField.getText().isBlank()) {
+            applySearchFilter();
+        } else {
+            updateTablePlaceholder();
+        }
 
         setStatus(t("status.windowCount", windows.size(),
                 items.stream().filter(r -> r.getLayer() > 0).count()));
@@ -305,19 +325,31 @@ public final class MainView {
         root.setStyle("-fx-font-size: " + (13.0 * settings.uiScalePercent / 100.0) + "px;");
         ToolBar toolbar = new ToolBar();
         searchField.setPromptText(t("main.search"));
+        searchField.setAccessibleText(t("main.search"));
         searchField.setPrefWidth(260);
-        searchField.textProperty().addListener((obs, old, query) -> {
-            String q = query == null ? "" : query.trim().toLowerCase();
-            filtered.setPredicate(row -> q.isEmpty()
-                    || row.titleProperty().get().toLowerCase().contains(q)
-                    || row.processProperty().get().toLowerCase().contains(q));
-        });
+        searchField.textProperty().addListener((obs, old, query) -> applySearchFilter());
+
+        Button clearSearchBtn = new Button("\u00d7");
+        clearSearchBtn.getStyleClass().add("search-clear-button");
+        clearSearchBtn.setAccessibleText(t("main.search.clear"));
+        clearSearchBtn.setTooltip(new javafx.scene.control.Tooltip(t("main.search.clear")));
+        clearSearchBtn.disableProperty().bind(searchField.textProperty().isEmpty());
+        clearSearchBtn.setOnAction(e -> searchField.clear());
+        HBox searchBox = new HBox(2, searchField, clearSearchBtn);
+        searchBox.getStyleClass().add("search-box");
+        searchBox.setAlignment(Pos.CENTER_LEFT);
 
         Button refreshBtn = new Button(t("main.refresh"));
         refreshBtn.setAccessibleText(t("main.refresh"));
         refreshBtn.setOnAction(e -> refresh());
 
-        undoButton = new Button("↶");
+        undoButton = new Button();
+        undoButton.getStyleClass().add("undo-button");
+        SVGPath undoIcon = new SVGPath();
+        undoIcon.setContent("M9 14L4 9L9 4M4 9H14A6 6 0 0 1 14 21");
+        undoIcon.setFill(Color.TRANSPARENT);
+        undoIcon.getStyleClass().add("undo-icon");
+        undoButton.setGraphic(undoIcon);
         undoButton.setAccessibleText(t("main.undo"));
         undoButton.setTooltip(new javafx.scene.control.Tooltip(t("main.undo.tooltip")));
         undoButton.setDisable(true);
@@ -373,12 +405,14 @@ public final class MainView {
         platformLabel.setText(service.platformName());
         platformLabel.getStyleClass().add("platform-badge");
 
-        toolbar.getItems().addAll(searchField, refreshBtn, undoButton, resetBtn, pinTopBtn,
+        toolbar.getItems().addAll(searchBox, refreshBtn, undoButton, resetBtn, pinTopBtn,
             importBtn, exportBtn, platformLabel);
 
         table.setItems(filtered);
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        table.setPlaceholder(new Label(t("main.noWindows")));
+        tablePlaceholder.getStyleClass().add("table-placeholder");
+        table.setPlaceholder(tablePlaceholder);
+        updateTablePlaceholder();
 
         TableColumn<WindowRow, String> titleCol = new TableColumn<>(t("main.windowTitle"));
         titleCol.setCellValueFactory(c -> c.getValue().titleProperty());
@@ -478,6 +512,26 @@ public final class MainView {
         }
     }
 
+    static Predicate<WindowRow> searchPredicate(String query) {
+        String normalizedQuery = normalizeSearchText(query);
+        return row -> normalizedQuery.isEmpty()
+                || normalizeSearchText(row.titleProperty().get()).contains(normalizedQuery)
+                || normalizeSearchText(row.processProperty().get()).contains(normalizedQuery);
+    }
+
+    private void applySearchFilter() {
+        filtered.setPredicate(searchPredicate(searchField.getText()));
+        updateTablePlaceholder();
+    }
+
+    private void updateTablePlaceholder() {
+        tablePlaceholder.setText(items.isEmpty() ? t("main.noWindows") : t("main.noSearchResults"));
+    }
+
+    private static String normalizeSearchText(String text) {
+        return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+    }
+
     private void applyUiScale(int scalePercent) {
         settings.uiScalePercent = scalePercent;
         root.setStyle("-fx-font-size: " + (13.0 * scalePercent / 100.0) + "px;");
@@ -485,16 +539,13 @@ public final class MainView {
 
     /** Сайдбар: логотип, навигация, spacer, About + версия. */
     private void buildSidebar(Button aboutBtn) {
-        Label dot = new Label("◉");
-        dot.getStyleClass().add("logo-accent");
-        dot.setStyle("-fx-font-size: 18px;");
         Label name = new Label("BlockesWAOT");
         name.getStyleClass().add("logo-label");
-        HBox logo = new HBox(6, dot, name);
+        HBox logo = new HBox(8, brandMark(34), name);
         logo.setAlignment(Pos.CENTER_LEFT);
 
-        windowsNavBtn = navButton("▭  " + t("main.windows"), true, () -> showPage(true));
-        settingsNavBtn = navButton("⚙  " + t("main.settings"), false, () -> showPage(false));
+        windowsNavBtn = navButton(windowIcon(), t("main.windows"), true, () -> showPage(true));
+        settingsNavBtn = navButton(settingsIcon(), t("main.settings"), false, () -> showPage(false));
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
@@ -503,19 +554,54 @@ public final class MainView {
         version.getStyleClass().addAll("hint", "sidebar-version");
 
         sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(168);
+        sidebar.setPrefWidth(180);
         sidebar.getChildren().addAll(logo, windowsNavBtn, settingsNavBtn, spacer, aboutBtn, version);
     }
 
-    private static Button navButton(String text, boolean selected, Runnable action) {
+    private static Button navButton(Node icon, String text, boolean selected, Runnable action) {
         Button btn = new Button(text);
         btn.getStyleClass().add("nav-button");
+        btn.setGraphic(icon);
+        btn.setGraphicTextGap(9);
         if (selected) {
             btn.getStyleClass().add("selected");
         }
         btn.setMaxWidth(Double.MAX_VALUE);
         btn.setOnAction(e -> action.run());
         return btn;
+    }
+
+    private static Node windowIcon() {
+        SVGPath icon = new SVGPath();
+        icon.setContent("M3 4H21V20H3ZM3 8H21M9 8V20");
+        icon.setFill(Color.TRANSPARENT);
+        icon.getStyleClass().add("nav-icon");
+        return icon;
+    }
+
+    private static Node settingsIcon() {
+        SVGPath gear = new SVGPath();
+        gear.setContent("M10 2.75H14L14.7 5.15C15.35 5.35 15.95 5.7 16.5 6.15L18.85 5.35L20.85 8.85L18.95 10.65C19.05 11.1 19.1 11.55 19.1 12S19.05 12.9 18.95 13.35L20.85 15.15L18.85 18.65L16.5 17.85C15.95 18.3 15.35 18.65 14.7 18.85L14 21.25H10L9.3 18.85C8.65 18.65 8.05 18.3 7.5 17.85L5.15 18.65L3.15 15.15L5.05 13.35C4.95 12.9 4.9 12.45 4.9 12S4.95 11.1 5.05 10.65L3.15 8.85L5.15 5.35L7.5 6.15C8.05 5.7 8.65 5.35 9.3 5.15Z");
+        gear.setFill(Color.TRANSPARENT);
+        gear.getStyleClass().add("nav-icon");
+
+        Circle center = new Circle(12, 12, 3.2);
+        center.setFill(Color.TRANSPARENT);
+        center.getStyleClass().add("nav-icon");
+
+        return new Group(gear, center);
+    }
+
+    private static ImageView brandMark(double size) {
+        var resource = MainView.class.getResource("/logo_clean.png");
+        if (resource == null) {
+            throw new IllegalStateException("Missing brand logo resource: /logo_clean.png");
+        }
+        ImageView mark = new ImageView(new Image(resource.toExternalForm()));
+        mark.setFitWidth(size);
+        mark.setFitHeight(size);
+        mark.setPreserveRatio(true);
+        return mark;
     }
 
     private void showPage(boolean windows) {
@@ -600,7 +686,8 @@ public final class MainView {
     private void showAbout() {
         Alert about = new Alert(Alert.AlertType.INFORMATION);
         about.setTitle(t("main.about"));
-        about.setHeaderText("◉ BlockesWAOT");
+        about.setHeaderText("BlockesWAOT");
+        about.setGraphic(brandMark(28));
         about.setContentText(t("main.about.text", appVersion()));
         // Тот же фиолетовый стиль, что у главного окна.
         if (table.getScene() != null) {

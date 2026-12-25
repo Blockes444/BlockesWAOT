@@ -46,7 +46,6 @@ class SettingsTest {
         restored.theme = "gold";
         restored.pixelStyle = true;
         restored.language = "fr";
-        restored.overlayEnabled = true;
         restored.rules.add(new Settings.WindowRule("app", "title", 3, true, 70, true));
 
         current.copyFrom(restored);
@@ -54,7 +53,6 @@ class SettingsTest {
         assertEquals("gold", current.theme);
         assertTrue(current.pixelStyle);
         assertEquals("fr", current.language);
-        assertTrue(current.overlayEnabled);
         assertEquals(restored.rules, current.rules);
         assertEquals(70, current.rules.get(0).priority);
         assertTrue(current.rules.get(0).exclude);
@@ -68,7 +66,7 @@ class SettingsTest {
         Path file = dir.resolve("settings.json");
         // Старый конфиг: свой комбо плюс отсутствующий слой 0.
         Files.writeString(file, """
-                {"overlayEnabled":false,"layerHotkeys":{"1":"ALT+F2"},"theme":"dark","rules":[]}
+                {"layerHotkeys":{"1":"ALT+F2"},"theme":"dark","rules":[]}
                 """);
         Settings loaded = new SettingsStore(file).load();
         // Пользовательский комбо цел, спасательный слой 0 доложен.

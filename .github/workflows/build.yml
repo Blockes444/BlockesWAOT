@@ -21,12 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            platform: linux-x86_64
-            build_dir: Linux
           - os: windows-latest
             platform: windows-x86_64
             build_dir: Windows
+          - os: macos-latest
+            platform: macos
+            build_dir: macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +45,7 @@ jobs:
         run: |
           python - "${{ matrix.build_dir }}" "${{ matrix.platform }}" <<'PY'
           import pathlib
+          import platform as platform_info
           import shutil
           import sys
 
@@ -52,9 +53,22 @@ jobs:
           app_image = pathlib.Path("builds") / build_dir / "BlockesWAOT"
           if build_dir == "macOS":
               app_image = app_image.with_suffix(".app")
+              architecture = platform_info.machine().lower()
+              if architecture in ("arm64", "aarch64"):
+                  architecture = "aarch64"
+              elif architecture in ("amd64", "x86_64"):
+                  architecture = "x86_64"
+              else:
+                  raise SystemExit(f"Unsupported macOS architecture: {architecture}")
+              platform = f"{platform}-{architecture}"
           if not app_image.is_dir():
               raise SystemExit(f"Expected jpackage app-image at {app_image}")
-          launcher = app_image / "BlockesWAOT.exe" if build_dir == "Windows" else app_image / "bin" / "BlockesWAOT"
+          if build_dir == "Windows":
+              launcher = app_image / "BlockesWAOT.exe"
+          elif build_dir == "macOS":
+              launcher = app_image / "Contents" / "MacOS" / "BlockesWAOT"
+          else:
+              raise SystemExit(f"Unsupported build directory: {build_dir}")
           if not launcher.is_file():
               raise SystemExit(f"Expected application launcher at {launcher}")
 

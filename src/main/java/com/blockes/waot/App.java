@@ -25,8 +25,6 @@ import com.blockes.waot.core.WindowService;
 import com.blockes.waot.hotkeys.HotkeyManager;
 import com.blockes.waot.i18n.I18nManager;
 import com.blockes.waot.i18n.LanguageOption;
-import com.blockes.waot.overlay.DragDetector;
-import com.blockes.waot.overlay.LayerOverlay;
 import com.blockes.waot.settings.Settings;
 import com.blockes.waot.settings.SettingsStore;
 import com.blockes.waot.settings.StartupManager;
@@ -63,15 +61,12 @@ public final class App extends Application {
     private Settings settings;
     private SettingsStore store;
     private HotkeyManager hotkeys;
-    private DragDetector dragDetector;
-    private LayerOverlay overlay;
     private TrayManager tray;
     private WindowWatcher watcher;
     private MainView view;
     private Stage stage;
 
     private boolean hooksActive;
-    private boolean dragListenersAdded;
 
     private static final int SINGLE_INSTANCE_PORT = 49789;
     private ServerSocket instanceLock;
@@ -109,8 +104,6 @@ public final class App extends Application {
             recovered.showAndWait();
         }
 
-        overlay = new LayerOverlay(service, settings);
-        dragDetector = new DragDetector(service, overlay, settings);
         hotkeys = new HotkeyManager(settings, layer -> {
             WindowInfo active = service.getActiveWindow();
             Platform.runLater(() -> {
@@ -208,7 +201,7 @@ public final class App extends Application {
         }));
         watcher.start();
 
-        if (settings.overlayEnabled || settings.layerHotkeysEnabled) {
+        if (settings.layerHotkeysEnabled) {
             startHooks();
         }
 
@@ -250,12 +243,7 @@ public final class App extends Application {
         }
         try {
             hotkeys.start();
-            if (settings.overlayEnabled) {
-                GlobalScreen.addNativeMouseListener(dragDetector);
-                GlobalScreen.addNativeKeyListener(dragDetector);
-                dragListenersAdded = true;
-            }
-            hooksActive = hotkeys.isRunning() || dragListenersAdded;
+            hooksActive = hotkeys.isRunning();
         } catch (Exception e) {
             LOG.log(Level.WARNING, I18nManager.getString("app.inputHooksUnavailable") + ": {0}", e.getMessage());
         }
@@ -264,17 +252,6 @@ public final class App extends Application {
     private void stopHooks() {
         if (!hooksActive) {
             return;
-        }
-        if (dragListenersAdded) {
-            try {
-                GlobalScreen.removeNativeMouseListener(dragDetector);
-            } catch (Exception ignored) {
-            }
-            try {
-                GlobalScreen.removeNativeKeyListener(dragDetector);
-            } catch (Exception ignored) {
-            }
-            dragListenersAdded = false;
         }
         hotkeys.stop();
         try {
@@ -286,7 +263,7 @@ public final class App extends Application {
 
     private void restartHooks() {
         stopHooks();
-        if (settings.overlayEnabled || settings.layerHotkeysEnabled) {
+        if (settings.layerHotkeysEnabled) {
             startHooks();
         }
     }
@@ -306,7 +283,7 @@ public final class App extends Application {
     }
 
     private void applyWindowIcon() {
-        String path = settings.pixelStyle ? "/pixel_logo.png" : "/logo.png";
+        String path = "/logo_clean.png";
         try (InputStream input = App.class.getResourceAsStream(path)) {
             if (input != null) {
                 stage.getIcons().setAll(new Image(input));
@@ -383,9 +360,6 @@ public final class App extends Application {
             view.stopAutoRefresh();
         }
         stopHooks();
-        if (dragDetector != null) {
-            dragDetector.stop();
-        }
         if (tray != null) {
             tray.stop();
         }

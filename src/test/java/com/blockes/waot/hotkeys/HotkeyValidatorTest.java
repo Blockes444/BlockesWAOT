@@ -50,17 +50,6 @@ class HotkeyValidatorTest {
     }
 
     @Test
-    void detectsOverlayKeyConflictsOnlyWhenOverlayIsEnabled() {
-        Map<Integer, String> combos = Map.of(1, "CTRL+SHIFT+SPACE");
-
-        var conflict = HotkeyValidator.validate(combos, "SPACE", true).orElseThrow();
-
-        assertEquals(1, conflict.layer());
-        assertTrue(conflict.overlayConflict());
-        assertFalse(HotkeyValidator.validate(combos, "SPACE", false).isPresent());
-    }
-
-    @Test
     void formatsJavaFxKeysForSupportedShortcutSyntax() {
         assertEquals("PAGE_UP", HotkeyValidator.keyName(KeyCode.PAGE_UP));
         assertEquals("ESC", HotkeyValidator.keyName(KeyCode.ESCAPE));

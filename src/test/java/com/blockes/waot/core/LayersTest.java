@@ -35,16 +35,6 @@ class LayersTest {
     }
 
     @Test
-    void overlayMaxDigitsIsSix() {
-        assertEquals(6, Layers.OVERLAY_MAX_DIGITS);
-    }
-
-    @Test
-    void overlayMaxValueIs999999() {
-        assertEquals(999999, Layers.OVERLAY_MAX_VALUE);
-    }
-
-    @Test
     void isValidForNormal() {
         assertTrue(Layers.isValid(Layers.NORMAL));
     }

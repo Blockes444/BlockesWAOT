@@ -32,18 +32,6 @@ class SettingsValidationTest {
     private static final Gson GSON = new GsonBuilder().create();
 
     @Test
-    void defaultOverlayEnabledIsFalse() {
-        Settings settings = new Settings();
-        assertFalse(settings.overlayEnabled);
-    }
-
-    @Test
-    void defaultOverlayMaxDigitsIsSix() {
-        Settings settings = new Settings();
-        assertEquals(6, settings.overlayMaxDigits);
-    }
-
-    @Test
     void defaultThemeIsDark() {
         Settings settings = new Settings();
         assertEquals("dark", settings.theme);
@@ -77,49 +65,6 @@ class SettingsValidationTest {
         for (int i = 1; i <= 9; i++) {
             assertEquals("CTRL+SHIFT+" + i, settings.layerHotkeys.get(i));
         }
-    }
-
-    @Test
-    void validateFixesInvalidOverlayMaxDigitsZero() {
-        Settings settings = new Settings();
-        settings.overlayMaxDigits = 0;
-        settings.validate();
-        assertEquals(6, settings.overlayMaxDigits);
-    }
-
-    @Test
-    void validateFixesNegativeOverlayMaxDigits() {
-        Settings settings = new Settings();
-        settings.overlayMaxDigits = -1;
-        settings.validate();
-        assertEquals(6, settings.overlayMaxDigits);
-    }
-
-    @Test
-    void validateFixesTooLargeOverlayMaxDigits() {
-        Settings settings = new Settings();
-        settings.overlayMaxDigits = 11;
-        settings.validate();
-        assertEquals(6, settings.overlayMaxDigits);
-    }
-
-    @Test
-    void validateAcceptsValidOverlayMaxDigits() {
-        Settings settings = new Settings();
-        settings.overlayMaxDigits = 3;
-        settings.validate();
-        assertEquals(3, settings.overlayMaxDigits);
-    }
-
-    @Test
-    void validateAcceptsBoundaryOverlayMaxDigits() {
-        Settings settings = new Settings();
-        settings.overlayMaxDigits = 1;
-        settings.validate();
-        assertEquals(1, settings.overlayMaxDigits);
-        settings.overlayMaxDigits = 10;
-        settings.validate();
-        assertEquals(10, settings.overlayMaxDigits);
     }
 
     @Test
@@ -175,16 +120,12 @@ class SettingsValidationTest {
     @Test
     void serializationRoundTrip() {
         Settings original = new Settings();
-        original.overlayEnabled = true;
-        original.overlayMaxDigits = 5;
         original.theme = "light";
         original.sidebarSide = "right";
 
         String json = GSON.toJson(original);
         Settings deserialized = GSON.fromJson(json, Settings.class);
 
-        assertEquals(original.overlayEnabled, deserialized.overlayEnabled);
-        assertEquals(original.overlayMaxDigits, deserialized.overlayMaxDigits);
         assertEquals(original.theme, deserialized.theme);
         assertEquals(original.sidebarSide, deserialized.sidebarSide);
         assertEquals(original.layerHotkeys.get(0), deserialized.layerHotkeys.get(0));
@@ -207,12 +148,10 @@ class SettingsValidationTest {
 
         Settings original = new Settings();
         original.theme = "light";
-        original.overlayMaxDigits = 7;
         store.save(original);
 
         Settings loaded = store.load();
         assertEquals("light", loaded.theme);
-        assertEquals(7, loaded.overlayMaxDigits);
     }
 
     @Test
