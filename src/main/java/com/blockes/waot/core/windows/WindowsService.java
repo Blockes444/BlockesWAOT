@@ -22,6 +22,7 @@ import com.blockes.waot.core.Layers;
 import com.blockes.waot.core.PinRegistry;
 import com.blockes.waot.core.WindowGoneException;
 import com.blockes.waot.core.WindowInfo;
+import com.blockes.waot.core.WindowListFilter;
 import com.blockes.waot.core.WindowService;
 import com.sun.jna.Pointer;
 import com.sun.jna.platform.win32.WinDef.HWND;
@@ -50,10 +51,6 @@ public final class WindowsService implements WindowService {
     private static final int GA_ROOT = 2;
     private static final int GWL_EXSTYLE = -20;
     private static final long WS_EX_TOPMOST = 0x00000008L;
-    /** Служебные окна без панели задач (иконки в трее и т.п.). */
-    private static final long WS_EX_TOOLWINDOW = 0x00000080L;
-    /** Меньше этого размера в обоих измерениях окно считаем служебным. */
-    private static final int MIN_MANAGEABLE_SIZE = 100;
     private static final int SWP_NOSIZE = 0x0001;
     private static final int SWP_NOMOVE = 0x0002;
     private static final int SWP_NOACTIVATE = 0x0010;
@@ -77,12 +74,6 @@ public final class WindowsService implements WindowService {
     private static final long FIGHT_WINDOW_MS = 5000;
 
     private static final int STUBBORN_WALK_LIMIT = 40;
-
-    /** PID собственного процесса: своё окно в списке не показываем. */
-    private static final long OWN_PID = ProcessHandle.current().pid();
-
-    /** Окна Проводника (папки, рабочий стол, панель задач) обрабатываются отдельно — не показываем. */
-    private static final String EXPLORER_PROCESS = "explorer.exe";
 
     private static final long SNAPSHOT_TTL_MS = 1000;
     private volatile Snapshot cache;
@@ -121,7 +112,7 @@ public final class WindowsService implements WindowService {
         WNDENUMPROC callback = (hwnd, lParam) -> {
             if (isEligible(hwnd)) {
                 WindowInfo info = describe(hwnd);
-                if (info != null) {
+                if (WindowListFilter.isEligible(info)) {
                     result.add(info);
                 }
             }
@@ -139,6 +130,9 @@ public final class WindowsService implements WindowService {
         if (!User32Ex.INSTANCE.IsWindowVisible(hwnd)) {
             return false;
         }
+        if (User32Ex.INSTANCE.IsIconic(hwnd)) {
+            return false;
+        }
         // «Призрачные» окна (скрыты DWM: другое виртуальное рабочее столы, зависшие UWP и т.п.)
         IntByReference cloaked = new IntByReference();
         if (DwmapiEx.INSTANCE.DwmGetWindowAttribute(hwnd, DwmapiEx.DWMWA_CLOAKED, cloaked.getPointer(), 4) == 0
@@ -148,36 +142,11 @@ public final class WindowsService implements WindowService {
         IntByReference pidRef = new IntByReference();
         User32Ex.INSTANCE.GetWindowThreadProcessId(hwnd, pidRef);
         int pid = pidRef.getValue();
-        if (pid == OWN_PID) {
-            return false;
-        }
-        // Окна с владельцем (диалоги, меню) не включаем
-        if (User32Ex.INSTANCE.GetWindow(hwnd, GW_OWNER) != null) {
-            return false;
-        }
-        if (User32Ex.INSTANCE.GetWindowTextLengthW(hwnd) <= 0) {
-            return false;
-        }
-        // Крошечные tool-окна (иконка Radmin VPN в трее и т.п.) — не управляемые окна
-        long exStyle = User32Ex.INSTANCE.GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        RECT rc = new RECT();
-        User32Ex.INSTANCE.GetWindowRect(hwnd, rc);
-        int w = Math.max(0, rc.right - rc.left);
-        int h = Math.max(0, rc.bottom - rc.top);
-        if ((exStyle & WS_EX_TOOLWINDOW) != 0 && w < MIN_MANAGEABLE_SIZE && h < MIN_MANAGEABLE_SIZE) {
-            return false;
-        }
-        if (pid > 0 && getProcessName(pid).equalsIgnoreCase(EXPLORER_PROCESS)) {
-            return false;
-        }
         return true;
     }
 
     private WindowInfo describe(HWND hwnd) {
         String title = getTitle(hwnd);
-        if (title.isEmpty()) {
-            return null;
-        }
         IntByReference pidRef = new IntByReference();
         User32Ex.INSTANCE.GetWindowThreadProcessId(hwnd, pidRef);
         int pid = pidRef.getValue();

@@ -36,6 +36,8 @@ interface User32Ex extends Library {
 
     boolean IsWindowVisible(HWND hWnd);
 
+    boolean IsIconic(HWND hWnd);
+
     boolean IsWindow(HWND hWnd);
 
     int GetWindowTextLengthW(HWND hWnd);

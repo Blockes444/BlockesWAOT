@@ -82,7 +82,7 @@ import java.util.function.Predicate;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/** Вкладка «Настройки»: внешний вид, оверлей, хоткеи, авто-правила. */
+/** Вкладка «Настройки»: внешний вид, хоткеи, авто-правила. */
 public final class SettingsView {
 
     private final Settings settings;
@@ -93,9 +93,6 @@ public final class SettingsView {
     private final Consumer<Settings> onBackupRestored;
     private final IntConsumer onUiScaleChanged;
     private final PauseTransition autoSaveDelay = new PauseTransition(Duration.millis(650));
-    private final CheckBox overlayEnabled = new CheckBox();
-    private final TextField overlayHotkey = new TextField();
-    private final Spinner<Integer> overlayMaxDigits = new Spinner<>(1, 9, 6);
     private final CheckBox layerHotkeysEnabled = new CheckBox();
     private final CheckBox resetLayersOnExit = new CheckBox();
     private final CheckBox closeToTray = new CheckBox();
@@ -149,7 +146,6 @@ public final class SettingsView {
     }
 
     public ScrollPane build() {
-        overlayEnabled.setText(t("settings.overlay.enabled"));
         layerHotkeysEnabled.setText(t("settings.hotkeys.enabled"));
         resetLayersOnExit.setText(t("settings.exit.resetLayers"));
         closeToTray.setText(t("settings.exit.closeToTray"));
@@ -164,11 +160,6 @@ public final class SettingsView {
         });
         pixelStyle.setText(t("settings.pixelStyle"));
         pixelStyle.setSelected(settings.pixelStyle);
-        overlayEnabled.setSelected(settings.overlayEnabled);
-        overlayHotkey.setText(settings.overlayHotkey);
-        overlayHotkey.setPrefWidth(120);
-        configureKeyCapture(overlayHotkey, false);
-        overlayMaxDigits.getValueFactory().setValue(settings.overlayMaxDigits);
         layerHotkeysEnabled.setSelected(settings.layerHotkeysEnabled);
         resetLayersOnExit.setSelected(settings.resetLayersOnExit);
         closeToTray.setSelected(settings.closeToTray);
@@ -256,18 +247,6 @@ public final class SettingsView {
         FlowPane settingsFileRow = new FlowPane(8, 8, exportSettingsButton, importSettingsButton);
         settingsFileRow.setAlignment(Pos.CENTER_LEFT);
 
-        GridPane overlayGrid = new GridPane();
-        overlayGrid.setHgap(8);
-        overlayGrid.setVgap(8);
-        overlayGrid.addRow(0, overlayEnabled);
-        FlowPane hotkeyBox = new FlowPane(8, 8, new Label(t("settings.overlay.key")), overlayHotkey,
-                new Label(t("settings.overlay.maxDigits")), overlayMaxDigits);
-        hotkeyBox.setAlignment(Pos.CENTER_LEFT);
-        overlayGrid.addRow(1, hotkeyBox);
-        Label overlayHint = new Label(t("settings.overlay.hint"));
-        overlayHint.getStyleClass().add("hint");
-        overlayGrid.addRow(2, overlayHint);
-
         GridPane hotkeyGrid = new GridPane();
         hotkeyGrid.setHgap(8);
         hotkeyGrid.setVgap(4);
@@ -277,7 +256,7 @@ public final class SettingsView {
             TextField field = new TextField(settings.layerHotkeys.getOrDefault(
                     layer, Settings.defaultCombo(layer)));
             field.setPrefWidth(120);
-            configureKeyCapture(field, true);
+            configureKeyCapture(field);
             hotkeyFields.put(layer, field);
             String caption = layer == 0 ? t("settings.layer.clear") : t("settings.layer.number", layer);
             field.setAccessibleText(t("settings.hotkeys.captureLabel") + " " + caption);
@@ -417,8 +396,6 @@ public final class SettingsView {
         VBox backupCard = card(backupsTitle, backupControls);
         refreshBackupList();
 
-        Label overlayTitle = new Label(t("settings.overlay.title"));
-        overlayTitle.getStyleClass().add("settings-section");
         Label hotkeysTitle = new Label(t("settings.hotkeys.title"));
         hotkeysTitle.getStyleClass().add("settings-section");
         Label rulesTitle = new Label(t("settings.rules.title"));
@@ -428,13 +405,12 @@ public final class SettingsView {
 
         VBox appearanceCard = card(appearanceTitle, themeRow, pixelStyle, navRow, languageRow, scaleRow,
             themeHint, settingsFileRow);
-        VBox overlayCard = card(overlayTitle, overlayGrid);
         VBox hotkeysCard = card(hotkeysTitle, hotkeyGrid);
         VBox rulesCard = card(rulesTitle, priorityHint, ruleFilter, ruleTable, ruleButtons);
         VBox exitCard = card(exitTitle, closeToTray, launchAtStartup, quietMode, resetLayersOnExit);
 
         VBox root = new VBox(14,
-                appearanceCard, overlayCard, hotkeysCard, rulesCard, backupCard, exitCard);
+                appearanceCard, hotkeysCard, rulesCard, backupCard, exitCard);
         root.setPadding(new Insets(14));
         root.setSpacing(14);
 
@@ -499,13 +475,11 @@ public final class SettingsView {
         }
     }
 
-    private void configureKeyCapture(TextField field, boolean requireModifier) {
-        String prompt = t(requireModifier
-                ? "settings.hotkeys.recordPrompt" : "settings.overlay.recordPrompt");
+    private void configureKeyCapture(TextField field) {
+        String prompt = t("settings.hotkeys.recordPrompt");
         field.setEditable(false);
         field.setFocusTraversable(true);
-        field.setAccessibleText(t(requireModifier
-                ? "settings.hotkeys.captureLabel" : "settings.overlay.captureLabel"));
+        field.setAccessibleText(t("settings.hotkeys.captureLabel"));
         field.setTooltip(new javafx.scene.control.Tooltip(prompt));
         field.focusedProperty().addListener((obs, wasFocused, focused) -> {
             if (focused && saveStatus.getText().isEmpty()) {
@@ -525,7 +499,7 @@ public final class SettingsView {
                     || event.isShiftDown() || event.isMetaDown())) {
                 return;
             }
-            if (code == KeyCode.DELETE && requireModifier && !modifierDown) {
+            if (code == KeyCode.DELETE && !modifierDown) {
                 field.clear();
                 autoSaveDelay.playFromStart();
                 event.consume();
@@ -542,7 +516,7 @@ public final class SettingsView {
                 event.consume();
                 return;
             }
-            if (requireModifier && !modifierDown) {
+            if (!modifierDown) {
                 saveStatus.setText(t("settings.hotkeys.modifierRequired"));
                 event.consume();
                 return;
@@ -577,9 +551,6 @@ public final class SettingsView {
         autoSaveDelay.setOnFinished(event -> save(true, false));
         Runnable scheduleSave = autoSaveDelay::playFromStart;
 
-        overlayEnabled.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
-        overlayHotkey.textProperty().addListener((obs, old, value) -> scheduleSave.run());
-        overlayMaxDigits.valueProperty().addListener((obs, old, value) -> scheduleSave.run());
         layerHotkeysEnabled.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
         resetLayersOnExit.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
         closeToTray.selectedProperty().addListener((obs, old, value) -> scheduleSave.run());
@@ -672,14 +643,11 @@ public final class SettingsView {
                 hotkeys.put(e.getKey(), combo);
             }
         }
-        var hotkeyProblem = HotkeyValidator.validate(hotkeys, overlayHotkey.getText(),
-                overlayEnabled.isSelected() && layerHotkeysEnabled.isSelected());
+        var hotkeyProblem = HotkeyValidator.validate(hotkeys);
         if (hotkeyProblem.isPresent()) {
             HotkeyValidator.Problem problem = hotkeyProblem.get();
             saveStatus.setText(problem.malformed()
                     ? t("settings.hotkeys.invalid", problem.layer())
-                    : problem.overlayConflict()
-                    ? t("settings.hotkeys.overlayConflict", problem.layer())
                     : t("settings.hotkeys.conflict", problem.layer(), problem.conflictingLayer()));
             TextField field = hotkeyFields.get(problem.layer());
             if (focusInvalidField && field != null) {
@@ -687,15 +655,6 @@ public final class SettingsView {
             }
             return false;
         }
-        if (!overlayHotkey.getText().isBlank()
-                && com.blockes.waot.hotkeys.HotkeyManager.parseSingleKey(overlayHotkey.getText()) < 0) {
-            saveStatus.setText(t("settings.overlay.invalidKey"));
-            if (focusInvalidField) {
-                overlayHotkey.requestFocus();
-            }
-            return false;
-        }
-
         if (settings.launchAtStartup != startupEnabled) {
             try {
                 StartupManager.setEnabled(startupEnabled);
@@ -705,9 +664,6 @@ public final class SettingsView {
             }
         }
 
-        settings.overlayEnabled = overlayEnabled.isSelected();
-        settings.overlayHotkey = overlayHotkey.getText().trim().toUpperCase();
-        settings.overlayMaxDigits = overlayMaxDigits.getValue();
         settings.layerHotkeysEnabled = layerHotkeysEnabled.isSelected();
         settings.resetLayersOnExit = resetLayersOnExit.isSelected();
         settings.closeToTray = closeToTray.isSelected();

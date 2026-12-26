@@ -27,10 +27,6 @@ import java.util.Objects;
 /** Настройки приложения (сериализуются в JSON). */
 public final class Settings {
 
-    public boolean overlayEnabled = false;
-    public String overlayHotkey = "SPACE";
-    public int overlayMaxDigits = 6;
-
     public boolean layerHotkeysEnabled = true;
 
     public Map<Integer, String> layerHotkeys = new LinkedHashMap<>();
@@ -71,9 +67,6 @@ public final class Settings {
 
     public void copyFrom(Settings source) {
         Objects.requireNonNull(source);
-        overlayEnabled = source.overlayEnabled;
-        overlayHotkey = source.overlayHotkey;
-        overlayMaxDigits = source.overlayMaxDigits;
         layerHotkeysEnabled = source.layerHotkeysEnabled;
         layerHotkeys = new LinkedHashMap<>(source.layerHotkeys);
         hotkeyDefaultsVersion = source.hotkeyDefaultsVersion;
@@ -104,9 +97,6 @@ public final class Settings {
     }
 
     public void validate() {
-        if (overlayMaxDigits <= 0 || overlayMaxDigits > 10) {
-            overlayMaxDigits = 6;
-        }
         if (autoRefreshIntervalMs < 1000) {
             autoRefreshIntervalMs = 5000;
         }

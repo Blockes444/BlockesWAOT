@@ -22,6 +22,7 @@ import com.blockes.waot.core.Layers;
 import com.blockes.waot.core.PinRegistry;
 import com.blockes.waot.core.WindowGoneException;
 import com.blockes.waot.core.WindowInfo;
+import com.blockes.waot.core.WindowListFilter;
 import com.blockes.waot.core.WindowService;
 import com.sun.jna.Memory;
 import com.sun.jna.Pointer;
@@ -56,6 +57,7 @@ public final class LinuxService implements WindowService {
     private long atomNetWmName;
     private long atomNetWmPid;
     private long atomNetWmState;
+    private long atomNetWmStateHidden;
     private long atomNetWmStateAbove;
     private long atomNetWmStateBelow;
     private long atomNetWmStateStaysOnTop;
@@ -82,6 +84,7 @@ public final class LinuxService implements WindowService {
         atomNetWmName = intern("_NET_WM_NAME");
         atomNetWmPid = intern("_NET_WM_PID");
         atomNetWmState = intern("_NET_WM_STATE");
+        atomNetWmStateHidden = intern("_NET_WM_STATE_HIDDEN");
         atomNetWmStateAbove = intern("_NET_WM_STATE_ABOVE");
         atomNetWmStateBelow = intern("_NET_WM_STATE_BELOW");
         atomNetWmStateStaysOnTop = intern("_NET_WM_STATE_STAYS_ON_TOP");
@@ -113,7 +116,8 @@ public final class LinuxService implements WindowService {
         List<WindowInfo> result = new ArrayList<>();
         for (long w : getLongsProperty(root, atomNetClientList, 4096)) {
             WindowInfo info = describe(w);
-            if (info != null && !info.getTitle().isEmpty()) {
+            if (WindowListFilter.isEligible(info)
+                    && !hasState(w, atomNetWmStateHidden)) {
                 result.add(info);
             }
         }
