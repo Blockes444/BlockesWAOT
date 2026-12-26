@@ -23,43 +23,44 @@
     -fx-text-fill: -fx-app-text;
 }
 
-/* ---------- 3D buttons: gradient + shadow, pressed state ---------- */
+/* ---------- buttons ---------- */
 .button {
-    -fx-background-color: linear-gradient(to bottom, -fx-btn-top, -fx-btn-bottom);
-    -fx-background-radius: 10;
-    -fx-border-radius: 10;
+    -fx-background-color: -fx-surface-2;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
     -fx-border-color: -fx-border;
     -fx-border-width: 1;
     -fx-text-fill: -fx-app-text;
     -fx-padding: 7 14 7 14;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 6, 0.2, 0, 2);
+    -fx-effect: null;
 }
 
 .button:hover {
-    -fx-background-color: linear-gradient(to bottom, -fx-btn-hover-top, -fx-btn-hover-bottom);
+    -fx-background-color: -fx-accent-soft;
+    -fx-border-color: -fx-accent;
 }
 
 .button:pressed {
     -fx-background-color: -fx-btn-pressed;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 2, 0.2, 0, 1);
+    -fx-effect: null;
 }
 
 .button:default {
-    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-bottom);
+    -fx-background-color: -fx-accent-strong;
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-border-color: transparent;
-    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 10, 0.35, 0, 2);
+    -fx-effect: null;
 }
 
 .button:default:hover {
-    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-strong);
+    -fx-background-color: -fx-accent-pressed;
 }
 
 .button:default:pressed {
     -fx-background-color: -fx-accent-pressed;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 2, 0.2, 0, 1);
+    -fx-effect: null;
 }
 
 /* ---------- sidebar navigation ---------- */
@@ -82,10 +83,6 @@
     -fx-padding: 4 8 10 8;
 }
 
-.logo-accent {
-    -fx-text-fill: -fx-accent;
-}
-
 .nav-button {
     -fx-background-color: transparent;
     -fx-background-radius: 10;
@@ -99,6 +96,17 @@
     -fx-max-width: infinity;
 }
 
+.nav-icon {
+    -fx-stroke: -fx-muted;
+    -fx-stroke-width: 1.7;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.nav-button:hover .nav-icon {
+    -fx-stroke: -fx-app-text;
+}
+
 .nav-button:hover {
     -fx-background-color: -fx-accent-soft;
     -fx-text-fill: -fx-app-text;
@@ -109,11 +117,15 @@
     -fx-effect: null;
 }
 
-.nav-button:selected {
-    -fx-background-color: linear-gradient(to right, -fx-accent-top, -fx-accent-bottom);
-    -fx-text-fill: white;
+.nav-button.selected {
+    -fx-background-color: -fx-accent-soft;
+    -fx-text-fill: -fx-accent;
     -fx-font-weight: bold;
-    -fx-effect: dropshadow(gaussian, -fx-accent-strong, 8, 0.3, 0, 2);
+    -fx-effect: null;
+}
+
+.nav-button.selected .nav-icon {
+    -fx-stroke: -fx-accent;
 }
 
 .sidebar-version {
@@ -143,9 +155,52 @@
     -fx-effect: dropshadow(gaussian, -fx-accent-strong, 6, 0.25, 0, 0);
 }
 
+.search-clear-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: -fx-muted;
+    -fx-padding: 4;
+    -fx-min-width: 32px;
+    -fx-pref-width: 32px;
+    -fx-effect: null;
+}
+
+.search-clear-button:hover {
+    -fx-background-color: -fx-accent-soft;
+    -fx-text-fill: -fx-app-text;
+}
+
+.search-clear-button:disabled {
+    -fx-opacity: 0.35;
+    -fx-cursor: default;
+}
+
+.undo-button {
+    -fx-min-width: 36;
+    -fx-pref-width: 36;
+    -fx-padding: 7;
+}
+
+.undo-icon {
+    -fx-stroke: -fx-muted;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.undo-button:hover .undo-icon {
+    -fx-stroke: -fx-app-text;
+}
+
 .button:focused, .check-box:focused, .slider:focused, .table-view:focused {
     -fx-border-color: -fx-accent;
     -fx-effect: dropshadow(gaussian, -fx-accent-strong, 6, 0.25, 0, 0);
+}
+
+.table-placeholder {
+    -fx-text-fill: -fx-muted;
+    -fx-font-size: 1.05em;
+    -fx-padding: 20;
 }
 
 /* ---------- table ---------- */
@@ -234,18 +289,27 @@
 }
 
 .check-box .box {
-    -fx-background-color: -fx-field-bg;
-    -fx-border-color: -fx-border;
-    -fx-border-radius: 5;
+    -fx-background-color: -fx-surface;
+    -fx-border-color: -fx-muted;
+    -fx-border-radius: 4;
+    -fx-border-width: 1.2;
+    -fx-min-width: 16;
+    -fx-min-height: 16;
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
 }
 
 .check-box:selected .box {
-    -fx-background-color: linear-gradient(to bottom, -fx-accent-top, -fx-accent-bottom);
-    -fx-border-color: transparent;
+    -fx-background-color: -fx-accent-strong;
+    -fx-border-color: -fx-accent-strong;
 }
 
 .check-box:selected .mark {
     -fx-background-color: white;
+}
+
+.check-box:hover .box {
+    -fx-border-color: -fx-accent;
 }
 
 .label {

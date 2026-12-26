@@ -23,10 +23,10 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
@@ -51,7 +51,7 @@ public final class ThemeTransition {
             return;
         }
 
-        Node root = scene.getRoot();
+        Parent root = scene.getRoot();
         double w = Math.max(scene.getWidth(), 1);
         double h = Math.max(scene.getHeight(), 1);
 
@@ -75,15 +75,7 @@ public final class ThemeTransition {
         Shape mask = Shape.subtract(full, hole);
         oldView.setClip(mask);
 
-        Pane host;
-        if (root instanceof Pane pane) {
-            host = pane;
-            host.getChildren().add(overlay);
-        } else {
-            StackPane wrap = new StackPane(root, overlay);
-            scene.setRoot(wrap);
-            host = wrap;
-        }
+        scene.setRoot(new StackPane(root, overlay));
 
         double maxRadius = Math.hypot(w, h);
         Timeline timeline = new Timeline(
@@ -96,7 +88,7 @@ public final class ThemeTransition {
             oldView.setClip(updated);
         });
         timeline.setOnFinished(e -> {
-            host.getChildren().remove(overlay);
+            scene.setRoot(root);
             if (onFinished != null) {
                 onFinished.run();
             }

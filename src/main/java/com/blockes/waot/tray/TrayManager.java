@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
@@ -72,8 +73,9 @@ public final class TrayManager {
     private final PinRegistry registry;
     private final WindowService service;
 
-    private TrayIcon icon;
-    private boolean available;
+    private final AtomicBoolean startRequested = new AtomicBoolean();
+    private volatile TrayIcon icon;
+    private volatile boolean available;
     private boolean firstPinShown;
     private long lastToggleNanos;
     private volatile boolean pixelStyle;
@@ -110,18 +112,20 @@ public final class TrayManager {
     }
 
     public void start() {
-        if (icon != null) return;
+        if (!startRequested.compareAndSet(false, true)) return;
+        available = false;
         if (!SystemTray.isSupported()) {
-            available = false;
+            startRequested.set(false);
             LOG.info(I18nManager.getString("tray.unsupported"));
             return;
         }
         SwingUtilities.invokeLater(() -> {
+            if (!startRequested.get() || icon != null) return;
             try {
                 java.awt.Toolkit.getDefaultToolkit();
-                icon = new TrayIcon(renderIcon(32), APP_NAME);
-                icon.setImageAutoSize(true);
-                icon.addMouseListener(new MouseAdapter() {
+                TrayIcon newIcon = new TrayIcon(renderIcon(32), APP_NAME);
+                newIcon.setImageAutoSize(true);
+                newIcon.addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseClicked(MouseEvent event) {
                         if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 1) {
@@ -129,12 +133,20 @@ public final class TrayManager {
                         }
                     }
                 });
-                SystemTray.getSystemTray().add(icon);
+                SystemTray tray = SystemTray.getSystemTray();
+                icon = newIcon;
+                tray.add(newIcon);
+                if (!startRequested.get()) {
+                    tray.remove(newIcon);
+                    icon = null;
+                    return;
+                }
                 available = true;
                 refreshPinned();
             } catch (Exception e) {
                 available = false;
                 icon = null;
+                startRequested.set(false);
                 LOG.log(Level.WARNING, I18nManager.getString("tray.unavailable"), e);
             }
         });
@@ -169,13 +181,16 @@ public final class TrayManager {
     }
 
     public void stop() {
+        startRequested.set(false);
+        available = false;
         if (icon == null) return;
         SwingUtilities.invokeLater(() -> {
-            if (icon != null) {
-                SystemTray.getSystemTray().remove(icon);
+            TrayIcon currentIcon = icon;
+            if (currentIcon != null) {
+                SystemTray.getSystemTray().remove(currentIcon);
                 icon = null;
-                available = false;
             }
+            available = false;
         });
     }
 
@@ -347,7 +362,7 @@ public final class TrayManager {
     * a bright title bar, matching the app's window-layering purpose.
      */
     private BufferedImage renderIcon(int size) {
-        String resource = pixelStyle ? "/pixel_logo.png" : "/logo.png";
+        String resource = "/logo_clean.png";
         try (InputStream input = TrayManager.class.getResourceAsStream(resource)) {
             if (input == null) {
                 throw new IllegalStateException("Missing tray logo resource: " + resource);

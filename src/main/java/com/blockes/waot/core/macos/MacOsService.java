@@ -22,6 +22,7 @@ import com.blockes.waot.core.Layers;
 import com.blockes.waot.core.PinRegistry;
 import com.blockes.waot.core.WindowGoneException;
 import com.blockes.waot.core.WindowInfo;
+import com.blockes.waot.core.WindowListFilter;
 import com.blockes.waot.core.WindowService;
 import com.sun.jna.Memory;
 import com.sun.jna.Pointer;
@@ -72,7 +73,7 @@ public final class MacOsService implements WindowService, AutoCloseable {
     public List<WindowInfo> listWindows() {
         List<WindowInfo> result = new ArrayList<>();
         Pointer array = cg.CGWindowListCopyWindowInfo(
-                CoreGraphics.kCGWindowListOptionAll | CoreGraphics.kCGWindowListExcludeDesktopElements,
+                CoreGraphics.kCGWindowListOptionOnScreenOnly,
                 CoreGraphics.kCGNullWindowID);
         if (array == null) {
             return result;
@@ -85,7 +86,7 @@ public final class MacOsService implements WindowService, AutoCloseable {
                     continue;
                 }
                 WindowInfo info = describe(dict);
-                if (info != null && !info.getTitle().isEmpty()) {
+                if (WindowListFilter.isEligible(info)) {
                     result.add(info);
                 }
             }

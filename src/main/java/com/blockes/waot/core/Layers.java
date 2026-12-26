@@ -27,12 +27,6 @@ public final class Layers {
     /** Первый слой «поверх всех». */
     public static final int TOP = 1;
 
-    /** Максимум цифр в оверлее (6 цифр ~ 999 999), в приложении лимита нет. */
-    public static final int OVERLAY_MAX_DIGITS = 6;
-
-    /** Максимальное значение, вводимое в оверлее (999 999). */
-    public static final int OVERLAY_MAX_VALUE = 999999;
-
     private Layers() {
     }
 

@@ -29,10 +29,7 @@ import java.util.TreeMap;
 
 public final class HotkeyValidator {
 
-    public record Problem(int layer, Integer conflictingLayer, boolean malformed, boolean overlayConflict) {
-        public Problem(int layer, Integer conflictingLayer, boolean malformed) {
-            this(layer, conflictingLayer, malformed, false);
-        }
+    public record Problem(int layer, Integer conflictingLayer, boolean malformed) {
     }
 
     private record Binding(int modifiers, int key) {
@@ -42,13 +39,7 @@ public final class HotkeyValidator {
     }
 
     public static Optional<Problem> validate(Map<Integer, String> combos) {
-        return validate(combos, null, false);
-    }
-
-    public static Optional<Problem> validate(Map<Integer, String> combos, String overlayHotkey,
-                                             boolean overlayEnabled) {
         Map<Binding, Integer> assigned = new HashMap<>();
-        int overlayKey = overlayEnabled ? HotkeyManager.parseSingleKey(overlayHotkey) : -1;
         for (Map.Entry<Integer, String> entry : new TreeMap<>(combos).entrySet()) {
             String combo = entry.getValue();
             if (combo == null || combo.isBlank()) {
@@ -57,9 +48,6 @@ public final class HotkeyValidator {
             Binding binding = parse(combo);
             if (binding == null) {
                 return Optional.of(new Problem(entry.getKey(), null, true));
-            }
-            if (overlayKey >= 0 && binding.key() == overlayKey) {
-                return Optional.of(new Problem(entry.getKey(), null, false, true));
             }
             Integer conflict = assigned.putIfAbsent(binding, entry.getKey());
             if (conflict != null) {
