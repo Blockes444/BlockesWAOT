@@ -21,9 +21,9 @@
 English | [Русский](README.md)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Runtime](https://img.shields.io/badge/release-runtime%20included-green)
-![JavaFX](https://img.shields.io/badge/JavaFX-21%20(macOS)%20%7C%2017%20(Windows)-green)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
+[![Runtime](https://img.shields.io/badge/release-runtime%20included-green)](https://github.com/Blockes444/BlockesWAOT/releases)
+[![JavaFX](https://img.shields.io/badge/JavaFX-21%20(macOS)%20%7C%2017%20(Windows)-green)](https://github.com/Blockes444/BlockesWAOT/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](https://github.com/Blockes444/BlockesWAOT/releases)
 
 Manage window layers ("always on top") on Windows 10/11 and macOS.
 JavaFX interface, global hotkeys, automatic rules, system tray, and animated light and dark themes.
