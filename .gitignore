@@ -31,3 +31,14 @@ replay_pid*
 /target/
 /builds/
 /dist/
+
+# Local environment and signing secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
