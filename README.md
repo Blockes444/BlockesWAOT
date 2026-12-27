@@ -21,9 +21,9 @@
 [English](README.en.md) | Русский
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-![Runtime](https://img.shields.io/badge/release-runtime%20included-green)
-![JavaFX](https://img.shields.io/badge/JavaFX-21%20(macOS)%20%7C%2017%20(Windows)-green)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
+[![Runtime](https://img.shields.io/badge/release-runtime%20included-green)](https://github.com/Blockes444/BlockesWAOT/releases)
+[![JavaFX](https://img.shields.io/badge/JavaFX-21%20(macOS)%20%7C%2017%20(Windows)-green)](https://github.com/Blockes444/BlockesWAOT/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)](https://github.com/Blockes444/BlockesWAOT/releases)
 
 Управление слоями окон («поверх всех») на Windows 10/11 и macOS.
 JavaFX-интерфейс, глобальные хоткеи, оверлей быстрого ввода слоя, авто-правила, трей, тёмная/светлая темы с анимациями.
